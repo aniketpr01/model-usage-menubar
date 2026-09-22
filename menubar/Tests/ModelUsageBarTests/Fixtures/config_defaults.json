@@ -1,0 +1,90 @@
+{
+  "service": {
+    "host": "127.0.0.1",
+    "port": 17321,
+    "refreshSeconds": 600,
+    "webPage": true
+  },
+  "menubar": {
+    "endpoint": "http://127.0.0.1:17321",
+    "pollSeconds": 60,
+    "timeZone": "system",
+    "thresholds": {
+      "green": 30,
+      "orange": 10
+    },
+    "notifications": {
+      "enabled": true,
+      "belowPercent": 10
+    },
+    "columns": [
+      {
+        "label": "OAI",
+        "provider": "codex",
+        "window": "codex-primary",
+        "metric": "remainingPercent",
+        "field": "remaining",
+        "title": "OpenAI Codex",
+        "enabled": true
+      },
+      {
+        "label": "CC",
+        "provider": "claude",
+        "window": "claude-weekly",
+        "metric": "remainingPercent",
+        "field": "remaining",
+        "title": "Claude Code",
+        "fiveHourWindow": "claude-five-hour",
+        "enabled": true
+      },
+      {
+        "label": "GRK",
+        "provider": "grok",
+        "window": "grok-included-allowance",
+        "metric": "remainingPercent",
+        "field": "remaining",
+        "title": "Grok 4.6",
+        "enabled": true
+      },
+      {
+        "label": "GEM",
+        "provider": "gemini",
+        "window": "agy-gemini-weekly",
+        "metric": "remainingPercent",
+        "field": "remaining",
+        "title": "Google Gemini",
+        "fiveHourWindow": "agy-gemini-5h",
+        "enabled": true
+      },
+      {
+        "label": "AGC",
+        "provider": "gemini",
+        "window": "agy-claudegpt-weekly",
+        "metric": "remainingPercent",
+        "field": "remaining",
+        "title": "AGY Claude/GPT",
+        "fiveHourWindow": "agy-claudegpt-5h",
+        "enabled": true
+      },
+      {
+        "label": "OR",
+        "provider": "openrouter",
+        "window": "openrouter-account-credits",
+        "metric": "usd",
+        "field": "remaining",
+        "title": "OpenRouter",
+        "enabled": true
+      }
+    ],
+    "menuExtraWindows": [],
+    "layout": {
+      "gap": 10.0,
+      "paddingX": 3.0,
+      "slotGap": 3.0,
+      "internalPadding": 1.0,
+      "labelFontSize": 8.5,
+      "valueFontSize": 9.0,
+      "countdownFontSize": 8.0
+    }
+  }
+}

@@ -1,0 +1,25 @@
+# Build output
+menubar/.build/
+menubar/build/
+*.app/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.benchmarks/
+
+# macOS / editors
+.DS_Store
+.vscode/
+.idea/
+
+# Local-only development material (not published)
+docs/history/
+evidence/
+.orca-*.md
+
+# Local secrets (never commit)
+.env
+*.migrated-*
+*.removed-*

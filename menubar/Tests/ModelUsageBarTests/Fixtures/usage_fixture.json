@@ -1,0 +1,945 @@
+{
+  "generatedAt": "2026-09-22T03:05:45Z",
+  "refreshSeconds": 600,
+  "staleAfterSeconds": 690,
+  "bind": "0.0.0.0:17321",
+  "stale": false,
+  "loading": false,
+  "serverTime": "2026-09-22T03:07:50Z",
+  "providers": [
+    {
+      "id": "codex",
+      "title": "OpenAI Codex",
+      "status": "ok",
+      "primaryStatus": "ok",
+      "stale": false,
+      "scope": "ChatGPT account",
+      "scopeId": "chatgpt_account",
+      "source": "codex app-server account/read, account/rateLimits/read, account/usage/read",
+      "sourceTimestamp": "2026-09-22T03:05:35Z",
+      "error": null,
+      "windows": [
+        {
+          "id": "codex-primary",
+          "label": "Weekly plan",
+          "kind": "plan_allowance",
+          "unit": "percent",
+          "used": null,
+          "total": null,
+          "remaining": null,
+          "usedPercent": 0.0,
+          "remainingPercent": 100.0,
+          "resetsAt": "2026-09-29T02:39:38Z",
+          "countdownSeconds": 603242,
+          "countdown": "6d 23h 34m",
+          "notes": "Backend reports used percent only. Absolute remaining tokens are unavailable. Reset timestamps are UTC.",
+          "percentOnly": true,
+          "remainingOnly": false,
+          "evidence": "limitId=codex window=primary windowDurationMins=10080.0"
+        },
+        {
+          "id": "codex-credit-balance",
+          "label": "Credit balance",
+          "kind": "credit_balance",
+          "unit": "credits",
+          "used": null,
+          "total": null,
+          "remaining": 0.0,
+          "usedPercent": null,
+          "remainingPercent": null,
+          "resetsAt": null,
+          "countdownSeconds": null,
+          "countdown": null,
+          "notes": "Account credits from rateLimits.credits.balance. Unit is credits.",
+          "percentOnly": false,
+          "remainingOnly": true,
+          "evidence": "rateLimits.credits.balance"
+        }
+      ],
+      "metrics": {
+        "lifetimeTokens": 23598203071,
+        "peakDailyTokens": 1239656365,
+        "currentStreakDays": 1,
+        "longestStreakDays": 24,
+        "longestRunningTurnSec": 95712,
+        "recentDailyTokens": [
+          {
+            "startDate": "2026-09-14",
+            "tokens": 170764027
+          },
+          {
+            "startDate": "2026-09-15",
+            "tokens": 98438989
+          },
+          {
+            "startDate": "2026-09-16",
+            "tokens": 143161310
+          },
+          {
+            "startDate": "2026-09-17",
+            "tokens": 72644224
+          },
+          {
+            "startDate": "2026-09-18",
+            "tokens": 59908165
+          },
+          {
+            "startDate": "2026-09-19",
+            "tokens": 1734521
+          },
+          {
+            "startDate": "2026-09-21",
+            "tokens": 380286292
+          }
+        ],
+        "latestDailyDate": "2026-09-21",
+        "latestDailyTokens": 380286292,
+        "accountType": "chatgpt",
+        "planType": "prolite",
+        "hasCredits": false,
+        "unlimitedCredits": false,
+        "rateLimitResetCreditsAvailable": 1,
+        "rateLimitResetCredits": [
+          {
+            "title": "Full reset",
+            "status": "available",
+            "expiresAt": "2026-10-05T04:20:38Z",
+            "grantedAt": "2026-09-05T04:20:38Z"
+          }
+        ]
+      },
+      "models": [],
+      "notes": [
+        "OpenAI Codex plan windows are account-level used percents, not model-specific remaining tokens.",
+        "Credit balance is credits. Reset cards are separate from that balance.",
+        "Reset credits are plan-reset cards, not cash. This dashboard does not consume them."
+      ]
+    },
+    {
+      "id": "claude",
+      "title": "Claude Code",
+      "status": "ok",
+      "primaryStatus": "ok",
+      "stale": false,
+      "scope": "Claude account \u00b7 shared allowance",
+      "scopeId": "claude_account_shared_allowance",
+      "source": "Claude Code account OAuth; GET api.anthropic.com/api/oauth/usage",
+      "sourceTimestamp": "2026-09-22T03:05:35Z",
+      "error": null,
+      "windows": [
+        {
+          "id": "claude-five-hour",
+          "label": "Current / 5-hour usage",
+          "kind": "plan_allowance",
+          "unit": "percent",
+          "used": null,
+          "total": null,
+          "remaining": null,
+          "usedPercent": 4.0,
+          "remainingPercent": 96.0,
+          "resetsAt": "2026-09-22T07:50:00Z",
+          "countdownSeconds": 17065,
+          "countdown": "4h 44m",
+          "notes": "Shared Claude account allowance; absolute token limits are not reported.",
+          "percentOnly": true,
+          "remainingOnly": false,
+          "evidence": "Claude OAuth usage: five_hour"
+        },
+        {
+          "id": "claude-weekly",
+          "label": "Weekly usage (all models)",
+          "kind": "plan_allowance",
+          "unit": "percent",
+          "used": null,
+          "total": null,
+          "remaining": null,
+          "usedPercent": 28.0,
+          "remainingPercent": 72.0,
+          "resetsAt": "2026-09-23T17:00:00Z",
+          "countdownSeconds": 136465,
+          "countdown": "1d 13h 54m",
+          "notes": "Shared Claude account allowance; absolute token limits are not reported.",
+          "percentOnly": true,
+          "remainingOnly": false,
+          "evidence": "Claude OAuth usage: seven_day"
+        },
+        {
+          "id": "claude-extra-usage",
+          "label": "Extra usage spend / cap",
+          "kind": "cash_balance",
+          "unit": "usd",
+          "used": 29.07,
+          "total": null,
+          "remaining": null,
+          "usedPercent": null,
+          "remainingPercent": null,
+          "resetsAt": null,
+          "countdownSeconds": null,
+          "countdown": null,
+          "notes": "Extra usage is separate from Pro subscription allowance. An absent cap is unknown, not zero.",
+          "percentOnly": false,
+          "remainingOnly": false,
+          "evidence": null
+        }
+      ],
+      "metrics": {
+        "resetCreditAvailability": "Not reported by the Claude usage API",
+        "extraUsageEnabled": true,
+        "weeklyUsageShare": [
+          {
+            "product": "Claude Code",
+            "sharePercent": 100.0
+          },
+          {
+            "product": "Chats",
+            "sharePercent": 0.0
+          },
+          {
+            "product": "Cowork",
+            "sharePercent": 0.0
+          },
+          {
+            "product": "Other",
+            "sharePercent": 0.0
+          }
+        ],
+        "authentication": "Claude account OAuth",
+        "planType": "pro",
+        "rateLimitTier": "default_claude_ai",
+        "coordinatorModel": "opus",
+        "coordinatorEffort": "xhigh"
+      },
+      "models": [],
+      "notes": [
+        "Allowance is shared across Claude products; it is not a separate Claude Code token pool.",
+        "Weekly usage share is the distribution of recorded usage across products, not percent of the allowance consumed.",
+        "Worker providers use their own accounts; their usage is shown on their own cards.",
+        "Reset-credit counts, credit expiry, and subscription renewal dates are not reported by this endpoint.",
+        "OAuth remains managed by Claude Code. If its login expires, open Claude Code to refresh it; this dashboard never changes credentials."
+      ]
+    },
+    {
+      "id": "openrouter",
+      "title": "DeepSeek V4.1 Flash (OpenRouter)",
+      "status": "ok",
+      "primaryStatus": "ok",
+      "stale": false,
+      "scope": "OpenRouter account and key",
+      "scopeId": "openrouter_account_and_key",
+      "source": "OpenRouter GET /api/v1/credits and /api/v1/key",
+      "sourceTimestamp": "2026-09-22T03:05:35Z",
+      "error": null,
+      "windows": [
+        {
+          "id": "openrouter-account-credits",
+          "label": "OpenRouter account credits",
+          "kind": "cash_balance",
+          "unit": "usd",
+          "used": 5.409017209,
+          "total": 11.0,
+          "remaining": 5.590982791,
+          "usedPercent": 49.17288371818182,
+          "remainingPercent": 50.82711628181818,
+          "resetsAt": null,
+          "countdownSeconds": null,
+          "countdown": null,
+          "notes": null,
+          "percentOnly": false,
+          "remainingOnly": false,
+          "evidence": null
+        },
+        {
+          "id": "openrouter-usage_daily",
+          "label": "Key spend today (UTC)",
+          "kind": "cash_balance",
+          "unit": "usd",
+          "used": 0.0,
+          "total": null,
+          "remaining": null,
+          "usedPercent": null,
+          "remainingPercent": null,
+          "resetsAt": null,
+          "countdownSeconds": null,
+          "countdown": null,
+          "notes": "USD charged to this key when the field is present. Shared across every model the key calls.",
+          "percentOnly": false,
+          "remainingOnly": false,
+          "evidence": null
+        },
+        {
+          "id": "openrouter-usage_weekly",
+          "label": "Key spend this UTC week",
+          "kind": "cash_balance",
+          "unit": "usd",
+          "used": 0.0068135,
+          "total": null,
+          "remaining": null,
+          "usedPercent": null,
+          "remainingPercent": null,
+          "resetsAt": null,
+          "countdownSeconds": null,
+          "countdown": null,
+          "notes": "USD charged to this key when the field is present. Shared across every model the key calls.",
+          "percentOnly": false,
+          "remainingOnly": false,
+          "evidence": null
+        },
+        {
+          "id": "openrouter-usage_monthly",
+          "label": "Key spend this UTC month",
+          "kind": "cash_balance",
+          "unit": "usd",
+          "used": 2.785807156,
+          "total": null,
+          "remaining": null,
+          "usedPercent": null,
+          "remainingPercent": null,
+          "resetsAt": null,
+          "countdownSeconds": null,
+          "countdown": null,
+          "notes": "USD charged to this key when the field is present. Shared across every model the key calls.",
+          "percentOnly": false,
+          "remainingOnly": false,
+          "evidence": null
+        },
+        {
+          "id": "openrouter-usage",
+          "label": "Key spend all-time",
+          "kind": "cash_balance",
+          "unit": "usd",
+          "used": 3.083164837,
+          "total": null,
+          "remaining": null,
+          "usedPercent": null,
+          "remainingPercent": null,
+          "resetsAt": null,
+          "countdownSeconds": null,
+          "countdown": null,
+          "notes": "USD charged to this key when the field is present. Shared across every model the key calls.",
+          "percentOnly": false,
+          "remainingOnly": false,
+          "evidence": null
+        }
+      ],
+      "metrics": {
+        "keyLabelPresent": true,
+        "isFreeTier": false,
+        "limitReset": null
+      },
+      "models": [],
+      "notes": [
+        "OpenRouter credits and key usage are account/key scoped, not DeepSeek-model-specific.",
+        "These are cash credits, not a subscription allowance.",
+        "OpenRouter credits and key usage are account/key scoped, not DeepSeek-model-specific.",
+        "These are cash credits, not a subscription allowance.",
+        "This API key has no per-key credit cap (limit is null), not an unlimited subscription."
+      ]
+    },
+    {
+      "id": "omniroute",
+      "title": "DeepSeek / OmniRoute local logs",
+      "status": "error",
+      "primaryStatus": "error",
+      "stale": false,
+      "scope": "local_omniroute_logs_partial",
+      "scopeId": "local_omniroute_logs_partial",
+      "source": "OmniRoute /api/monitoring/health plus authenticated /api/usage/{analytics,history,quota}",
+      "sourceTimestamp": "2026-09-22T03:05:35Z",
+      "error": "URLError contacting http://127.0.0.1:20128/api/monitoring/health",
+      "windows": [],
+      "metrics": {},
+      "models": [],
+      "notes": []
+    },
+    {
+      "id": "zai",
+      "title": "GLM 5.3 Flash (Z.ai Coding Plan)",
+      "status": "ok",
+      "primaryStatus": "ok",
+      "stale": false,
+      "scope": "Z.ai Coding Plan",
+      "scopeId": "zai_coding_plan",
+      "source": "Z.ai GET /api/monitor/usage/quota/limit (Authorization: raw API key)",
+      "sourceTimestamp": "2026-09-22T03:05:35Z",
+      "error": null,
+      "windows": [
+        {
+          "id": "rolling_5h",
+          "label": "5-hour rolling credits (GLM Coding Plan)",
+          "kind": "plan_allowance",
+          "unit": "credits",
+          "used": 0.0,
+          "total": 2000.0,
+          "remaining": 2000.0,
+          "usedPercent": 0.0,
+          "remainingPercent": 100.0,
+          "resetsAt": null,
+          "countdownSeconds": null,
+          "countdown": null,
+          "notes": "API type=CREDIT_LIMIT unit=3 number=5. Reset timestamps converted from unix ms to UTC.",
+          "percentOnly": false,
+          "remainingOnly": false,
+          "evidence": null
+        },
+        {
+          "id": "weekly",
+          "label": "Weekly credits (GLM Coding Plan)",
+          "kind": "plan_allowance",
+          "unit": "credits",
+          "used": 1624.0,
+          "total": 10000.0,
+          "remaining": 8375.0,
+          "usedPercent": 16.0,
+          "remainingPercent": 83.76,
+          "resetsAt": "2026-09-24T05:59:17Z",
+          "countdownSeconds": 183222,
+          "countdown": "2d 2h 53m",
+          "notes": "API type=CREDIT_LIMIT unit=6 number=1. Reset timestamps converted from unix ms to UTC.",
+          "percentOnly": false,
+          "remainingOnly": false,
+          "evidence": null
+        }
+      ],
+      "metrics": {
+        "planLevel": "lite"
+      },
+      "models": [],
+      "notes": [
+        "Z.ai Coding Plan credits are a subscription allowance, not a cash wallet.",
+        "percentage from this API is used percent of the credit pool.",
+        "This endpoint is the Coding Plan credit pool shared by supported GLM models, including GLM-5.3-Flash."
+      ]
+    },
+    {
+      "id": "grok",
+      "title": "Grok 4.6",
+      "status": "ok",
+      "primaryStatus": "ok",
+      "stale": false,
+      "scope": "Grok account (shared allowance)",
+      "scopeId": "grok_account_shared_allowance",
+      "source": "Official grok agent stdio ACP _x.ai/billing after cached_token; plus bounded grok usage session files",
+      "sourceTimestamp": "2026-09-22T03:05:35Z",
+      "error": null,
+      "windows": [
+        {
+          "id": "grok-included-allowance",
+          "label": "Weekly included usage",
+          "kind": "plan_allowance",
+          "unit": "percent",
+          "used": null,
+          "total": null,
+          "remaining": null,
+          "usedPercent": 27.0,
+          "remainingPercent": 73.0,
+          "resetsAt": "2026-09-28T00:06:12Z",
+          "countdownSeconds": 507637,
+          "countdown": "5d 21h 0m",
+          "notes": "Shared Grok product allowance. Reset is currentPeriod.end (UTC).",
+          "percentOnly": true,
+          "remainingOnly": false,
+          "evidence": "creditUsagePercent currentPeriod.type=USAGE_PERIOD_TYPE_WEEKLY start=2026-09-21T00:06:12.498987+00:00"
+        },
+        {
+          "id": "grok-prepaid",
+          "label": "Prepaid credits",
+          "kind": "cash_balance",
+          "unit": "usd",
+          "used": null,
+          "total": null,
+          "remaining": 0.0,
+          "usedPercent": null,
+          "remainingPercent": null,
+          "resetsAt": null,
+          "countdownSeconds": null,
+          "countdown": null,
+          "notes": "Purchased prepaid balance (USD cents / 100). Distinct from included allowance.",
+          "percentOnly": false,
+          "remainingOnly": true,
+          "evidence": "config.prepaidBalance"
+        },
+        {
+          "id": "grok-on-demand",
+          "label": "On-demand usage",
+          "kind": "cash_balance",
+          "unit": "usd",
+          "used": 0.0,
+          "total": 0.0,
+          "remaining": 0.0,
+          "usedPercent": null,
+          "remainingPercent": null,
+          "resetsAt": null,
+          "countdownSeconds": null,
+          "countdown": null,
+          "notes": "On-demand cap and used, USD cents / 100.",
+          "percentOnly": false,
+          "remainingOnly": false,
+          "evidence": "config.onDemandCap / onDemandUsed"
+        },
+        {
+          "id": "grok-local-tokens",
+          "label": "Local recorded tokens",
+          "kind": "local_partial",
+          "unit": "tokens",
+          "used": 13111527.0,
+          "total": null,
+          "remaining": null,
+          "usedPercent": null,
+          "remainingPercent": null,
+          "resetsAt": null,
+          "countdownSeconds": null,
+          "countdown": null,
+          "notes": "Sum of finite grok usage session totals only. Missing session costs/tokens stay unknown, not zero.",
+          "percentOnly": false,
+          "remainingOnly": false,
+          "evidence": null
+        }
+      ],
+      "metrics": {
+        "localSessionsSeen": 108,
+        "localSessionsScanned": 8,
+        "localSessionsWithUsage": 8,
+        "localLookupsFailedOrEmpty": 0,
+        "localTotalTokens": 13111527.0,
+        "localTotalTokensPartial": false,
+        "localEstimatedCostUsd": 6.04939332,
+        "localEstimatedCostPartial": false,
+        "authFilePresent": true,
+        "subscriptionTier": "SuperGrok",
+        "onDemandEnabled": null,
+        "isUnifiedBillingUser": true,
+        "currentPeriodType": "USAGE_PERIOD_TYPE_WEEKLY",
+        "currentPeriodStart": "2026-09-21T00:06:12.498987+00:00",
+        "currentPeriodEnd": "2026-09-28T00:06:12.498987+00:00"
+      },
+      "models": [
+        {
+          "model": "grok-4.6-build",
+          "sessionId": "01a0c4cb-a499-79f1-bb43-183aec373953",
+          "totalTokens": 463744.0,
+          "estimatedCostUsd": 0.1762264,
+          "costIsPartial": null,
+          "scope": "local_grok_session_logs_partial"
+        },
+        {
+          "model": "grok-4.6-build",
+          "sessionId": "01a0c51a-a72a-7a80-91bb-5496095d7f29",
+          "totalTokens": 447926.0,
+          "estimatedCostUsd": 0.20511288,
+          "costIsPartial": null,
+          "scope": "local_grok_session_logs_partial"
+        },
+        {
+          "model": "grok-4.7-build",
+          "sessionId": "01a0c4c5-8ddd-7c50-8b11-0009f0d0595a",
+          "totalTokens": 1947074.0,
+          "estimatedCostUsd": 1.509276,
+          "costIsPartial": null,
+          "scope": "local_grok_session_logs_partial"
+        },
+        {
+          "model": "grok-4.6-build",
+          "sessionId": "01a0c4c5-7d08-77d0-8fff-c4797a436f78",
+          "totalTokens": 375975.0,
+          "estimatedCostUsd": 0.21564052,
+          "costIsPartial": null,
+          "scope": "local_grok_session_logs_partial"
+        },
+        {
+          "model": "grok-4.6-build",
+          "sessionId": "01a0c48f-90c1-7601-83c8-0ac676795f29",
+          "totalTokens": 1185855.0,
+          "estimatedCostUsd": 0.3931074,
+          "costIsPartial": null,
+          "scope": "local_grok_session_logs_partial"
+        },
+        {
+          "model": "grok-4.6-build",
+          "sessionId": "01a0c4c6-e29a-7bd2-a09e-448688688666",
+          "totalTokens": 311929.0,
+          "estimatedCostUsd": 0.20730628,
+          "costIsPartial": null,
+          "scope": "local_grok_session_logs_partial"
+        },
+        {
+          "model": "grok-4.6-build",
+          "sessionId": "01a0c219-29ab-7581-ae79-f16c8eb3f5cf",
+          "totalTokens": 4829523.0,
+          "estimatedCostUsd": 2.17673956,
+          "costIsPartial": null,
+          "scope": "local_grok_session_logs_partial"
+        },
+        {
+          "model": "grok-4.6-build",
+          "sessionId": "01a0c1ec-6f1c-7f91-8d28-b7ef5402cc78",
+          "totalTokens": 3549501.0,
+          "estimatedCostUsd": 1.16598428,
+          "costIsPartial": null,
+          "scope": "local_grok_session_logs_partial"
+        }
+      ],
+      "notes": [
+        "Grok Build billing is account-wide and shared across Grok products, not Grok 4.6-only.",
+        "Cent values are USD cents. An existing Cent object of {} is $0; a missing Cent is unknown.",
+        "Prefer creditUsagePercent and currentPeriod over deprecated monthlyLimit/used.",
+        "Local grok usage is persisted CLI history, not the account allowance."
+      ]
+    },
+    {
+      "id": "gemini",
+      "title": "Gemini 3.8 Flash (agy / Antigravity)",
+      "status": "ok",
+      "primaryStatus": "ok",
+      "stale": false,
+      "scope": "agy / Antigravity account",
+      "scopeId": "agy_antigravity_account",
+      "source": "Antigravity localhost LanguageServer GetUserStatus and RetrieveUserQuotaSummary",
+      "sourceTimestamp": "2026-09-22T03:05:35Z",
+      "error": null,
+      "windows": [
+        {
+          "id": "gemini-gemini-3.8-flash-high",
+          "label": "gemini-3.8-flash-high remaining",
+          "kind": "plan_allowance",
+          "unit": "percent",
+          "used": null,
+          "total": null,
+          "remaining": null,
+          "usedPercent": 0.0,
+          "remainingPercent": 100.0,
+          "resetsAt": "2026-09-22T08:04:23Z",
+          "countdownSeconds": 17927,
+          "countdown": "4h 58m",
+          "notes": "Exact retrieveUserQuota modelId containing gemini-3.8. Absolute remaining tokens unknown.",
+          "percentOnly": true,
+          "remainingOnly": false,
+          "evidence": "modelId=gemini-3.8-flash-high quotaSource=retrieveUserQuota tokenType=None"
+        },
+        {
+          "id": "gemini-gemini-3.8-flash-medium",
+          "label": "gemini-3.8-flash-medium remaining",
+          "kind": "plan_allowance",
+          "unit": "percent",
+          "used": null,
+          "total": null,
+          "remaining": null,
+          "usedPercent": 0.0,
+          "remainingPercent": 100.0,
+          "resetsAt": "2026-09-22T08:04:23Z",
+          "countdownSeconds": 17927,
+          "countdown": "4h 58m",
+          "notes": "Exact retrieveUserQuota modelId containing gemini-3.8. Absolute remaining tokens unknown.",
+          "percentOnly": true,
+          "remainingOnly": false,
+          "evidence": "modelId=gemini-3.8-flash-medium quotaSource=retrieveUserQuota tokenType=None"
+        },
+        {
+          "id": "gemini-gemini-3.8-flash-low",
+          "label": "gemini-3.8-flash-low remaining",
+          "kind": "plan_allowance",
+          "unit": "percent",
+          "used": null,
+          "total": null,
+          "remaining": null,
+          "usedPercent": 0.0,
+          "remainingPercent": 100.0,
+          "resetsAt": "2026-09-22T08:04:23Z",
+          "countdownSeconds": 17927,
+          "countdown": "4h 58m",
+          "notes": "Exact retrieveUserQuota modelId containing gemini-3.8. Absolute remaining tokens unknown.",
+          "percentOnly": true,
+          "remainingOnly": false,
+          "evidence": "modelId=gemini-3.8-flash-low quotaSource=retrieveUserQuota tokenType=None"
+        },
+        {
+          "id": "agy-gemini-weekly",
+          "label": "Gemini Models: Weekly Limit Remaining",
+          "kind": "plan_allowance",
+          "unit": "percent",
+          "used": null,
+          "total": null,
+          "remaining": null,
+          "usedPercent": 44.784296,
+          "remainingPercent": 55.215704,
+          "resetsAt": "2026-09-23T04:54:07Z",
+          "countdownSeconds": 92911,
+          "countdown": "1d 1h 48m",
+          "notes": "Shared Gemini Models group from retrieveUserQuotaSummary, not a Gemini 3.8-exclusive bucket.",
+          "percentOnly": true,
+          "remainingOnly": false,
+          "evidence": "bucketId=gemini-weekly group=Gemini Models window=weekly"
+        },
+        {
+          "id": "agy-gemini-5h",
+          "label": "Gemini Models: Five Hour Limit Remaining",
+          "kind": "plan_allowance",
+          "unit": "percent",
+          "used": null,
+          "total": null,
+          "remaining": null,
+          "usedPercent": 0.0,
+          "remainingPercent": 100.0,
+          "resetsAt": "2026-09-22T08:05:39Z",
+          "countdownSeconds": 18003,
+          "countdown": "5h 0m",
+          "notes": "Shared Gemini Models group from retrieveUserQuotaSummary, not a Gemini 3.8-exclusive bucket.",
+          "percentOnly": true,
+          "remainingOnly": false,
+          "evidence": "bucketId=gemini-5h group=Gemini Models window=5h"
+        },
+        {
+          "id": "agy-claudegpt-weekly",
+          "label": "Claude and GPT models: Weekly Limit Remaining",
+          "kind": "plan_allowance",
+          "unit": "percent",
+          "used": null,
+          "total": null,
+          "remaining": null,
+          "usedPercent": 0.0,
+          "remainingPercent": 100.0,
+          "resetsAt": "2026-09-29T03:05:39Z",
+          "countdownSeconds": 601204,
+          "countdown": "6d 23h 0m",
+          "notes": "Shared Claude and GPT models group from retrieveUserQuotaSummary.",
+          "percentOnly": true,
+          "remainingOnly": false,
+          "evidence": "bucketId=3p-weekly group=Claude and GPT models window=weekly"
+        },
+        {
+          "id": "agy-claudegpt-5h",
+          "label": "Claude and GPT models: Five Hour Limit Remaining",
+          "kind": "plan_allowance",
+          "unit": "percent",
+          "used": null,
+          "total": null,
+          "remaining": null,
+          "usedPercent": 0.0,
+          "remainingPercent": 100.0,
+          "resetsAt": "2026-09-22T08:05:39Z",
+          "countdownSeconds": 18003,
+          "countdown": "5h 0m",
+          "notes": "Shared Claude and GPT models group from retrieveUserQuotaSummary.",
+          "percentOnly": true,
+          "remainingOnly": false,
+          "evidence": "bucketId=3p-5h group=Claude and GPT models window=5h"
+        }
+      ],
+      "metrics": {
+        "agyModelsExit": 0,
+        "catalogCount": 14,
+        "gemini38FlashVariants": 3,
+        "agyCliAccountMatched": null,
+        "quotaModelCount": 14,
+        "gemini38FlashQuotaRows": 3,
+        "gemini38FlashAllowance": "available",
+        "subscriptionTierId": "g1-pro-tier",
+        "subscriptionTierName": "Google AI Pro",
+        "paidTierId": null,
+        "paidTierName": null,
+        "cloudaicompanionProject": null,
+        "gcpManaged": null,
+        "quotaSummaryGroups": [
+          {
+            "displayName": "Gemini Models",
+            "description": "Models within this group: Gemini Flash, Gemini Pro",
+            "buckets": [
+              {
+                "bucketId": "gemini-weekly",
+                "displayName": "Weekly Limit Remaining",
+                "window": "weekly",
+                "remainingFraction": 0.55215704,
+                "remainingPercent": 55.215704,
+                "resetsAt": "2026-09-23T04:54:07Z",
+                "description": "You have used some of your weekly limit, it will fully refresh in 1 day, 1 hour."
+              },
+              {
+                "bucketId": "gemini-5h",
+                "displayName": "Five Hour Limit Remaining",
+                "window": "5h",
+                "remainingFraction": 1.0,
+                "remainingPercent": 100.0,
+                "resetsAt": "2026-09-22T08:05:39Z",
+                "description": null
+              }
+            ]
+          },
+          {
+            "displayName": "Claude and GPT models",
+            "description": "Models within this group: Claude Opus, Claude Sonnet, GPT-OSS",
+            "buckets": [
+              {
+                "bucketId": "3p-weekly",
+                "displayName": "Weekly Limit Remaining",
+                "window": "weekly",
+                "remainingFraction": 1.0,
+                "remainingPercent": 100.0,
+                "resetsAt": "2026-09-29T03:05:39Z",
+                "description": null
+              },
+              {
+                "bucketId": "3p-5h",
+                "displayName": "Five Hour Limit Remaining",
+                "window": "5h",
+                "remainingFraction": 1.0,
+                "remainingPercent": 100.0,
+                "resetsAt": "2026-09-22T08:05:39Z",
+                "description": null
+              }
+            ]
+          }
+        ],
+        "identitySource": "antigravity-local-language-server",
+        "accountEmail": "person@example.com"
+      },
+      "models": [
+        {
+          "model": "gemini-3.8-flash-high",
+          "remainingFraction": 1.0,
+          "remainingPercent": 100.0,
+          "usedPercent": 0.0,
+          "resetsAt": "2026-09-22T08:04:23Z",
+          "tokenType": null,
+          "quotaSource": "retrieveUserQuota"
+        },
+        {
+          "model": "gemini-3.7-flash-high",
+          "remainingFraction": 1.0,
+          "remainingPercent": 100.0,
+          "usedPercent": 0.0,
+          "resetsAt": "2026-09-22T08:04:23Z",
+          "tokenType": null,
+          "quotaSource": "retrieveUserQuota"
+        },
+        {
+          "model": "gemini-3.7-flash-medium",
+          "remainingFraction": 1.0,
+          "remainingPercent": 100.0,
+          "usedPercent": 0.0,
+          "resetsAt": "2026-09-22T08:04:23Z",
+          "tokenType": null,
+          "quotaSource": "retrieveUserQuota"
+        },
+        {
+          "model": "gemini-3.6-flash-high",
+          "remainingFraction": 1.0,
+          "remainingPercent": 100.0,
+          "usedPercent": 0.0,
+          "resetsAt": "2026-09-22T08:04:23Z",
+          "tokenType": null,
+          "quotaSource": "retrieveUserQuota"
+        },
+        {
+          "model": "gemini-3.6-flash-medium",
+          "remainingFraction": 1.0,
+          "remainingPercent": 100.0,
+          "usedPercent": 0.0,
+          "resetsAt": "2026-09-22T08:04:23Z",
+          "tokenType": null,
+          "quotaSource": "retrieveUserQuota"
+        },
+        {
+          "model": "gemini-3.6-flash-low",
+          "remainingFraction": 1.0,
+          "remainingPercent": 100.0,
+          "usedPercent": 0.0,
+          "resetsAt": "2026-09-22T08:04:23Z",
+          "tokenType": null,
+          "quotaSource": "retrieveUserQuota"
+        },
+        {
+          "model": "gemini-3.1-pro-low",
+          "remainingFraction": 1.0,
+          "remainingPercent": 100.0,
+          "usedPercent": 0.0,
+          "resetsAt": "2026-09-22T08:04:23Z",
+          "tokenType": null,
+          "quotaSource": "retrieveUserQuota"
+        },
+        {
+          "model": "claude-opus-4-6-thinking",
+          "remainingFraction": 1.0,
+          "remainingPercent": 100.0,
+          "usedPercent": 0.0,
+          "resetsAt": "2026-09-22T08:04:23Z",
+          "tokenType": null,
+          "quotaSource": "retrieveUserQuota"
+        },
+        {
+          "model": "gemini-3.8-flash-medium",
+          "remainingFraction": 1.0,
+          "remainingPercent": 100.0,
+          "usedPercent": 0.0,
+          "resetsAt": "2026-09-22T08:04:23Z",
+          "tokenType": null,
+          "quotaSource": "retrieveUserQuota"
+        },
+        {
+          "model": "gemini-3.8-flash-low",
+          "remainingFraction": 1.0,
+          "remainingPercent": 100.0,
+          "usedPercent": 0.0,
+          "resetsAt": "2026-09-22T08:04:23Z",
+          "tokenType": null,
+          "quotaSource": "retrieveUserQuota"
+        },
+        {
+          "model": "gemini-3.7-flash-low",
+          "remainingFraction": 1.0,
+          "remainingPercent": 100.0,
+          "usedPercent": 0.0,
+          "resetsAt": "2026-09-22T08:04:23Z",
+          "tokenType": null,
+          "quotaSource": "retrieveUserQuota"
+        },
+        {
+          "model": "gemini-pro-agent",
+          "remainingFraction": 1.0,
+          "remainingPercent": 100.0,
+          "usedPercent": 0.0,
+          "resetsAt": "2026-09-22T08:04:23Z",
+          "tokenType": null,
+          "quotaSource": "retrieveUserQuota"
+        },
+        {
+          "model": "claude-sonnet-4-6",
+          "remainingFraction": 1.0,
+          "remainingPercent": 100.0,
+          "usedPercent": 0.0,
+          "resetsAt": "2026-09-22T08:04:23Z",
+          "tokenType": null,
+          "quotaSource": "retrieveUserQuota"
+        },
+        {
+          "model": "gpt-oss-120b-medium",
+          "remainingFraction": 1.0,
+          "remainingPercent": 100.0,
+          "usedPercent": 0.0,
+          "resetsAt": "2026-09-22T08:04:23Z",
+          "tokenType": null,
+          "quotaSource": "retrieveUserQuota"
+        },
+        {
+          "model": "gemini-3.8-flash-high",
+          "label": "Gemini 3.8 Flash (High)",
+          "scope": "agy_model_catalog"
+        },
+        {
+          "model": "gemini-3.8-flash-medium",
+          "label": "Gemini 3.8 Flash (Medium)",
+          "scope": "agy_model_catalog"
+        },
+        {
+          "model": "gemini-3.8-flash-low",
+          "label": "Gemini 3.8 Flash (Low)",
+          "scope": "agy_model_catalog"
+        }
+      ],
+      "notes": [
+        "Quota is read from the active Antigravity LanguageServer on localhost.",
+        "Gemini weekly and five-hour buckets are shared by the Gemini Models family.",
+        "Absolute token totals are not returned; remainingFraction is the authoritative remaining share."
+      ]
+    }
+  ],
+  "staleComponents": []
+}

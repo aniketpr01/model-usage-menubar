@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Model usage dashboard</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f3f0ea;
+      --bg-spot: #ece7de;
+      --card: #fffcf7;
+      --card-2: #f7f3ec;
+      --ink: #1c1e22;
+      --muted: #5d636c;
+      --line: #e3ddd3;
+      --ok: #1f7a4d;
+      --ok-bg: #e7f5ee;
+      --err: #a12622;
+      --err-bg: #fbeeee;
+      --warn: #8a5a00;
+      --warn-bg: #f8f0de;
+      --fill: #2f6fed;
+      --bar: #e6e0d6;
+      --shadow: 0 1px 1px rgba(28,30,34,.04), 0 10px 28px rgba(28,30,34,.07);
+      --shadow-sm: 0 1px 2px rgba(28,30,34,.05);
+      --backdrop: rgba(22, 24, 28, .42);
+      --focus: #1c4ed8;
+      --radius: 20px;
+      --accent: #4b5563;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #12151a;
+        --bg-spot: #171b22;
+        --card: #1b2028;
+        --card-2: #222833;
+        --ink: #eef1f5;
+        --muted: #9aa3ae;
+        --line: #2d3440;
+        --ok: #7dcea0;
+        --ok-bg: #1a2b24;
+        --err: #f1948a;
+        --err-bg: #2a1c1c;
+        --warn: #f0c674;
+        --warn-bg: #2a2418;
+        --fill: #7aa2ff;
+        --bar: #2d3440;
+        --shadow: 0 1px 1px rgba(0,0,0,.35), 0 14px 32px rgba(0,0,0,.32);
+        --shadow-sm: 0 1px 2px rgba(0,0,0,.28);
+        --backdrop: rgba(4, 6, 10, .62);
+        --focus: #8ab4ff;
+      }
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #12151a;
+      --bg-spot: #171b22;
+      --card: #1b2028;
+      --card-2: #222833;
+      --ink: #eef1f5;
+      --muted: #9aa3ae;
+      --line: #2d3440;
+      --ok: #7dcea0;
+      --ok-bg: #1a2b24;
+      --err: #f1948a;
+      --err-bg: #2a1c1c;
+      --warn: #f0c674;
+      --warn-bg: #2a2418;
+      --fill: #7aa2ff;
+      --bar: #2d3440;
+      --shadow: 0 1px 1px rgba(0,0,0,.35), 0 14px 32px rgba(0,0,0,.32);
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.28);
+      --backdrop: rgba(4, 6, 10, .62);
+      --focus: #8ab4ff;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f3f0ea;
+      --bg-spot: #ece7de;
+      --card: #fffcf7;
+      --card-2: #f7f3ec;
+      --ink: #1c1e22;
+      --muted: #5d636c;
+      --line: #e3ddd3;
+      --ok: #1f7a4d;
+      --ok-bg: #e7f5ee;
+      --err: #a12622;
+      --err-bg: #fbeeee;
+      --warn: #8a5a00;
+      --warn-bg: #f8f0de;
+      --fill: #2f6fed;
+      --bar: #e6e0d6;
+      --shadow: 0 1px 1px rgba(28,30,34,.04), 0 10px 28px rgba(28,30,34,.07);
+      --shadow-sm: 0 1px 2px rgba(28,30,34,.05);
+      --backdrop: rgba(22, 24, 28, .42);
+      --focus: #1c4ed8;
+    }
+    * { box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(1200px 480px at 8% -10%, var(--bg-spot), transparent 55%),
+        var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    body.dialog-open { overflow: hidden; }
+    header, main { width: min(1480px, 100%); margin: 0 auto; padding: 1.15rem 1.1rem 0; }
+    main { padding-bottom: 2.4rem; }
+    h1 { font-size: 1.55rem; letter-spacing: -.03em; margin: 0; font-weight: 650; }
+    .lede { color: var(--muted); margin: .28rem 0 0; font-size: .95rem; }
+    .top {
+      display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+      gap: .8rem 1.2rem; margin-bottom: 1.05rem;
+    }
+    .banner { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+    .pill {
+      border: 1px solid var(--line); background: var(--card); border-radius: 999px;
+      padding: .18rem .62rem; font-size: .78rem; color: var(--muted);
+    }
+    .pill.ok { color: var(--ok); background: var(--ok-bg); border-color: transparent; }
+    .pill.error { color: var(--err); background: var(--err-bg); border-color: transparent; }
+    .pill.warn { color: var(--warn); background: var(--warn-bg); border-color: transparent; }
+    .refresh-btn {
+      appearance: none; border: 1px solid var(--fill); border-radius: 999px;
+      background: var(--fill); color: #fff; font: inherit; font-size: .8rem;
+      font-weight: 600; padding: .35rem .8rem; cursor: pointer;
+    }
+    .refresh-btn:disabled { opacity: .65; cursor: wait; }
+    .refresh-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    .theme { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--card); }
+    .theme button {
+      appearance: none; border: 0; background: transparent; color: var(--muted);
+      font: inherit; font-size: .75rem; padding: .22rem .55rem; border-radius: 999px; cursor: pointer;
+    }
+    .theme button[aria-pressed="true"] { background: var(--card-2); color: var(--ink); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+    @media (min-width: 700px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1080px) {
+      .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    article.card {
+      --accent: #64748b;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.25rem;
+      min-width: 0;
+      height: 100%;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 180ms ease, box-shadow 180ms ease;
+      display: flex;
+      flex-direction: column;
+      gap: .7rem;
+      position: relative;
+    }
+    article.card::before {
+      content: "";
+      position: absolute; inset: 0 1.25rem auto;
+      height: 2px; border-radius: 99px; background: var(--accent); opacity: .65;
+    }
+    article.card:focus-visible, .theme button:focus-visible, .icon-btn:focus-visible, summary:focus-visible {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 35%, transparent);
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+    article.card.secondary {
+      background: color-mix(in srgb, var(--card) 72%, var(--bg));
+      box-shadow: var(--shadow-sm);
+      opacity: .96;
+    }
+    .card-head { display: flex; align-items: flex-start; gap: .7rem; min-width: 0; }
+    .mark {
+      width: 2.15rem; height: 2.15rem; border-radius: 11px; flex: none;
+      display: grid; place-items: center; color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, var(--card));
+      border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+    }
+    .mark svg { width: 1.15rem; height: 1.15rem; display: block; }
+    .who { min-width: 0; flex: 1; }
+    .who h2 { margin: 0; font-size: 1.02rem; letter-spacing: -.02em; overflow-wrap: anywhere; }
+    .who .scope { margin: .12rem 0 0; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+    .status-chip {
+      font-size: .72rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase;
+      padding: .16rem .45rem; border-radius: 999px; color: var(--muted);
+      background: var(--card-2); border: 1px solid var(--line); flex: none;
+    }
+    .status-chip.ok { color: var(--ok); background: var(--ok-bg); border-color: transparent; }
+    .status-chip.error { color: var(--err); background: var(--err-bg); border-color: transparent; }
+    .status-chip.warn { color: var(--warn); background: var(--warn-bg); border-color: transparent; }
+    .hero { display: flex; align-items: center; gap: .9rem; min-width: 0; }
+    .gauge { width: 3.9rem; height: 3.9rem; flex: none; color: var(--accent); }
+    .gauge.unknown { color: var(--muted); opacity: .55; }
+    .hero-copy { min-width: 0; }
+    .hero-value {
+      font-size: 1.72rem; font-weight: 650; letter-spacing: -.04em;
+      font-variant-numeric: tabular-nums; line-height: 1.05; overflow-wrap: anywhere;
+    }
+    .hero-label, .hero-sub, .reset, .note, .meta { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+    .hero-sub { margin-top: .18rem; }
+    .stats {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem .7rem;
+    }
+    .reset-credits { margin: .2rem 0; }
+    #reset-credit-details .scroll { margin: .7rem 0; }
+    .stats.one { grid-template-columns: minmax(0, 1fr); }
+    .stat {
+      background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; padding: .5rem .6rem;
+      min-width: 0;
+    }
+    .stat dt { color: var(--muted); font-size: .72rem; margin: 0 0 .12rem; }
+    .stat dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; }
+    .periods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem .7rem; }
+    .period {
+      background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; padding: .5rem .6rem;
+      min-width: 0; display: flex; flex-direction: column; gap: .2rem;
+    }
+    .period-label { color: var(--muted); font-size: .72rem; }
+    .period-top { display: flex; align-items: center; gap: .45rem; min-width: 0; }
+    .period .gauge { width: 2.15rem; height: 2.15rem; }
+    .period-value {
+      font-size: 1.38rem; font-weight: 650; letter-spacing: -.03em;
+      font-variant-numeric: tabular-nums; line-height: 1.1; overflow-wrap: anywhere;
+    }
+    .period-reset, .period-note, .tz-note { color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
+    .card-tail { margin-top: auto; display: flex; flex-direction: column; gap: .35rem; }
+    .hint { color: var(--muted); font-size: .78rem; }
+    .error-text { color: var(--err); font-size: .82rem; overflow-wrap: anywhere; }
+    footer { margin-top: 1.4rem; color: var(--muted); font-size: .8rem; }
+    dialog.sheet {
+      width: min(760px, calc(100vw - 1.2rem));
+      max-height: min(880px, calc(100dvh - 1.2rem));
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 0;
+      background: var(--card);
+      color: var(--ink);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    dialog.sheet::backdrop { background: var(--backdrop); }
+    .sheet-inner { display: flex; flex-direction: column; max-height: min(880px, calc(100dvh - 1.2rem)); }
+    .sheet-head {
+      display: flex; align-items: flex-start; gap: .7rem; padding: 1rem 1rem .8rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .sheet-head h2 { margin: 0; font-size: 1.12rem; letter-spacing: -.02em; overflow-wrap: anywhere; }
+    .icon-btn {
+      margin-left: auto; width: 2rem; height: 2rem; border-radius: 999px; border: 1px solid var(--line);
+      background: var(--card-2); color: var(--ink); cursor: pointer; font-size: 1.1rem; line-height: 1;
+    }
+    #dialog-body { overflow: auto; padding: 1rem; -webkit-overflow-scrolling: touch; min-height: 0; }
+    .section { margin: 0 0 1.1rem; }
+    .section h3 { margin: 0 0 .45rem; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 14px; max-width: 100%; }
+    table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+    table.wide { min-width: 720px; }
+    table.wide th, table.wide td {
+      overflow-wrap: normal; word-break: normal; hyphens: none; white-space: normal;
+    }
+    table.wide th { white-space: nowrap; }
+    table.wide td.amt { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    table.kv { min-width: 0; width: 100%; table-layout: fixed; }
+    th, td { text-align: left; padding: .42rem .55rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: .75rem; }
+    tr:last-child th, tr:last-child td { border-bottom: 0; }
+    .kv th { width: 38%; overflow-wrap: anywhere; word-break: break-word; }
+    .kv td { overflow-wrap: anywhere; word-break: break-word; }
+    details.advanced { margin-top: .4rem; border: 1px solid var(--line); border-radius: 14px; padding: .2rem .7rem .55rem; background: var(--card-2); }
+    details.advanced > summary { cursor: pointer; color: var(--muted); padding: .45rem 0; }
+    ul.notes { margin: 0; padding-left: 1.1rem; color: var(--muted); font-size: .85rem; }
+    .empty { color: var(--muted); font-size: .88rem; }
+
+    /* Weekly overview: primary figures, reset panels, then supporting details. */
+    body { background: var(--bg); }
+    header { padding-top: 2rem; }
+    h1 { font-size: 2rem; font-weight: 650; letter-spacing: -.055em; }
+    .top { align-items: center; gap: 1.3rem; margin-bottom: .8rem; }
+    .banner { justify-content: flex-end; }
+    .telemetry { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding-bottom: .3rem; }
+    .telemetry #stamp { margin-left: auto; border: 0; background: none; }
+    .refresh-btn { background: var(--ink); border-color: var(--ink); color: var(--card); min-height: 44px; }
+    .theme button { min-height: 38px; }
+    .icon-btn { width: 44px; height: 44px; }
+    article.card:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); box-shadow: var(--shadow); }
+    .card-head { align-items: center; gap: .6rem; margin-bottom: .9rem; }
+    .who h2 { font-size: 1.02rem; }
+    .who .scope { font-size: .75rem; line-height: 1.4; }
+    .status-chip { font-size: .65rem; padding: .18rem .38rem; }
+    .eyebrow { color: var(--muted); font-size: .72rem; font-weight: 650; letter-spacing: .075em; text-transform: uppercase; }
+    .priority-metrics { display: grid; gap: 1.25rem; }
+    .usage-number { font-size: clamp(3.2rem, 4.5vw, 4.5rem); letter-spacing: -.07em; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; margin: .25rem 0 .15rem; }
+    .percent-sign { font-size: .48em; color: var(--muted); margin-left: .12em; letter-spacing: -.03em; }
+    .usage-number.unknown-value { font-size: 1.7rem; min-height: 5rem; display: flex; align-items: center; letter-spacing: -.04em; }
+    .usage-caption { font-size: .78rem; color: var(--muted); }
+    .usage-track { height: 5px; background: var(--bar); border-radius: 3px; margin-top: 1rem; overflow: hidden; }
+    .usage-track > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+    .reset-panel { padding: .85rem 1rem; border-radius: 12px; background: color-mix(in srgb, var(--accent) 8%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line)); }
+    .reset-date { font-size: 1.6rem; letter-spacing: -.03em; font-weight: 700; margin: .35rem 0 .25rem; font-variant-numeric: tabular-nums; }
+    .reset-bottom { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; text-align: right; gap: .2rem .5rem; font-size: .8rem; }
+    .reset-bottom > span { color: var(--muted); font-size: .75rem; }
+    .session-detail { margin-top: .35rem; padding: .85rem 0 .2rem; border-top: 1px solid var(--line); font-size: .77rem; }
+    .session-detail > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .3rem; }
+    .session-detail p { margin: .35rem 0 0; color: var(--muted); font-size: .75rem; }
+    .reset-credits { display: block; padding-top: .5rem; }
+    .reset-credits .stat { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .15rem .75rem; background: none; border: 0; border-radius: 0; padding: .35rem 0; }
+    .reset-credits .stat dt { font-size: .75rem; }
+    .reset-credits .stat dd { font-size: .78rem; }
+    .hint { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: .7rem; margin-top: .3rem; font-size: .75rem; }
+    .hint > span { font-size: 1rem; }
+    .balance-note { border-left: 2px solid var(--line); padding-left: 1.25rem; align-self: center; }
+    .balance-note p { font-size: 1.05rem; font-weight: 500; letter-spacing: -.02em; margin: .5rem 0; }
+    .balance-note > span:last-child { font-size: .78rem; color: var(--muted); }
+    @media (min-width: 1080px) {
+      .wide-card { grid-column: span 2; }
+      .wide-card .priority-metrics { grid-template-columns: 1fr 1fr; align-items: center; gap: 2rem; }
+      article.card.wide-card { padding: .65rem 1rem; gap: .35rem 1rem; display: grid; grid-template-columns: minmax(130px, .8fr) minmax(0, 2fr); align-content: start; }
+      .wide-card .card-head { grid-column: 1; margin-bottom: 0; align-self: center; flex-wrap: wrap; }
+      .wide-card .card-head .mark { display: none; }
+      .wide-card .card-head .status-chip { margin-left: 0; }
+      .wide-card .priority-metrics { grid-column: 2; gap: .65rem; }
+      .wide-card .usage-number { font-size: 2.1rem; margin: .1rem 0; line-height: 1.05; }
+      .wide-card .usage-number.unknown-value { font-size: 1.25rem; min-height: 0; }
+      .wide-card .usage-track { margin-top: .35rem; height: 4px; }
+      .wide-card .reset-panel { padding: .4rem .65rem; }
+      .wide-card .reset-date { font-size: 1.25rem; margin: .15rem 0; }
+      .wide-card .balance-note { padding-left: .75rem; }
+      .wide-card .balance-note p { font-size: .9rem; margin: .2rem 0; }
+      .wide-card .session-detail { grid-column: 1 / -1; grid-row: 2; margin: 0; padding: .25rem 7rem 0 0; display: flex; flex-wrap: wrap; gap: .2rem .75rem; }
+      .wide-card .session-detail > div { justify-content: flex-start; gap: .5rem; }
+      .wide-card .session-detail p { margin: .1rem 0 0; }
+      .wide-card .card-tail { grid-column: 2; grid-row: 2; margin: 0; align-self: end; justify-self: end; }
+      .wide-card .hint { margin: 0; padding: .25rem 0 0; gap: .6rem; border: 0; }
+    }
+    @media (max-width: 699px) {
+      header { padding-top: 1.25rem; }
+      .banner { justify-content: flex-start; }
+      .telemetry #stamp { margin-left: 0; width: 100%; border: 0; padding-left: 0; background: none; }
+      .usage-number { font-size: 4rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top">
+      <div>
+        <h1 id="page-title" tabindex="-1">Model usage</h1>
+        <p class="lede">Your weekly usage. Your next reset.</p>
+      </div>
+      <div class="banner">
+        <button type="button" class="refresh-btn" id="refresh-now">Fetch live usage</button>
+        <div class="theme" role="group" aria-label="Color theme">
+          <button type="button" data-theme-set="system" aria-pressed="true">System</button>
+          <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
+          <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+        </div>
+      </div>
+    </div>
+    <div class="telemetry">
+        <span class="pill" id="refresh-state" role="status" aria-live="polite">Auto · every 10 min</span>
+        <span class="pill" id="stale">Freshness unknown</span>
+        <span class="pill" id="stamp">Loading…</span>
+    </div>
+  </header>
+  <main>
+    <div class="grid" id="cards"></div>
+    <footer>All times in IST · Updated automatically every 10 minutes · Select a card for full details.</footer>
+  </main>
+  <dialog class="sheet" id="provider-dialog" aria-labelledby="dialog-title" aria-modal="true">
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <span class="mark" id="dialog-mark" aria-hidden="true"></span>
+        <div class="who">
+          <h2 id="dialog-title">Provider</h2>
+          <p class="scope" id="dialog-scope"></p>
+        </div>
+        <span class="status-chip" id="dialog-status">—</span>
+        <button type="button" class="icon-btn" id="dialog-close" aria-label="Close details">×</button>
+      </div>
+      <div id="dialog-body"></div>
+    </div>
+  </dialog>
+  <script>
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+    const isNum = (n) => typeof n === "number" && Number.isFinite(n);
+    const fmt = (n, d=2) => isNum(n) ? n.toLocaleString(undefined, { maximumFractionDigits: d }) : "unavailable";
+    const pct = (n) => isNum(n) ? `${fmt(n, 1)}%` : "unavailable";
+    function clampPct(n) {
+      if (!isNum(n)) return null;
+      return Math.max(0, Math.min(100, n));
+    }
+    function amount(w, n) {
+      if (!isNum(n)) return "unavailable";
+      if (w.unit === "usd") return "$" + fmt(n);
+      if (w.unit === "credits") return fmt(n) + " credits";
+      if (w.unit === "percent") return pct(n);
+      if (w.unit === "tokens") return fmt(n, 0) + " tokens";
+      if (w.unit === "usd_cents") return fmt(n, 0) + " USD cents";
+      return fmt(n) + (w.unit ? " " + w.unit : "");
+    }
+    function unitLabel(unit) {
+      if (unit === "usd") return "USD";
+      if (unit === "credits") return "credits";
+      if (unit === "percent") return "%";
+      if (unit === "tokens") return "tokens";
+      if (unit === "usd_cents") return "USD cents";
+      if (unit === "quota_units") return "quota units";
+      return unit || "unspecified";
+    }
+    function statusClass(status, stale) {
+      if (stale || status === "stale" || status === "loading" || status === "unavailable") return "warn";
+      if (status === "ok") return "ok";
+      return "error";
+    }
+    function statusLabel(status, stale) {
+      if (status === "loading") return "Loading";
+      if (stale || status === "stale") return "Stale";
+      if (status === "ok") return "Live";
+      if (status === "unavailable") return "Unavailable";
+      if (status === "error") return "Error";
+      return status || "Unknown";
+    }
+    function parseIso(value) {
+      if (!value) return null;
+      const d = new Date(value);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+    const IST_TZ = "Asia/Kolkata";
+    function fmtIst(d, kind) {
+      if (!d) return "unavailable";
+      const opts = { timeZone: IST_TZ, hour: "numeric", minute: "2-digit" };
+      if (kind === "card-weekly" || kind === "detail") {
+        opts.day = "numeric";
+        opts.month = "short";
+      }
+      if (kind === "detail") {
+        opts.year = "numeric";
+        opts.second = "2-digit";
+      }
+      const body = d.toLocaleString("en-IN", opts);
+      return kind === "detail" ? `${body} IST (Asia/Kolkata)` : `${body} IST`;
+    }
+    function fmtLocal(d) {
+      return fmtIst(d, "detail");
+    }
+    function fmtRel(d, now) {
+      if (!d) return "";
+      now = now || new Date();
+      let seconds = Math.round((d.getTime() - now.getTime()) / 1000);
+      const sign = seconds < 0 ? "ago" : "in";
+      seconds = Math.abs(seconds);
+      const days = Math.floor(seconds / 86400);
+      const hours = Math.floor((seconds % 86400) / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      const secs = seconds % 60;
+      let body;
+      if (days) body = `${days}d ${hours}h`;
+      else if (hours) body = `${hours}h ${minutes}m`;
+      else if (minutes) body = `${minutes}m`;
+      else body = `${secs}s`;
+      return `${sign} ${body}`;
+    }
+    function whenParts(iso) {
+      const d = parseIso(iso);
+      if (!d) return { local: "unavailable", rel: "", utc: iso || "unavailable" };
+      return { local: fmtLocal(d), rel: fmtRel(d), utc: iso };
+    }
+    function resetLine(iso) {
+      if (!iso) return "";
+      const d = parseIso(iso);
+      if (!d) return "";
+      const rel = fmtRel(d);
+      return `Next reset ${fmtIst(d, "card-weekly")}${rel ? " · " + rel : ""}`;
+    }
+    function periodReset(iso, weekly) {
+      if (!iso) return "Reset not reported";
+      const d = parseIso(iso);
+      if (!d) return "Reset not reported";
+      const rel = fmtRel(d);
+      return `Reset ${fmtIst(d, weekly ? "card-weekly" : "card-5h")}${rel ? " · " + rel : ""}`;
+    }
+
+    const ORDER = ["codex", "claude", "grok", "gemini", "openrouter", "zai"];
+    const CURATED = {
+      codex: { display: "OpenAI", accent: "#0f9d73", secondary: false },
+      claude: { display: "Claude Code", accent: "#c46d4e", secondary: false },
+      openrouter: { display: "DeepSeek", accent: "#3b6dff", secondary: false },
+      zai: { display: "GLM", accent: "#c45c26", secondary: false },
+      grok: { display: "Grok", accent: "#c9a227", secondary: false },
+      gemini: { display: "Gemini Flash", accent: "#5b6cff", secondary: false },
+      omniroute: { display: "OmniRoute", accent: "#6b7280", secondary: true },
+    };
+    const HERO = {
+      codex: { primary: "codex-primary", extra: ["codex-credit-balance"] },
+      openrouter: { primary: "openrouter-account-credits", extra: ["openrouter-usage_daily"] },
+      zai: { primary: "rolling_5h", extra: ["weekly"] },
+      grok: { primary: "grok-included-allowance", extra: ["grok-prepaid"] },
+      gemini: { primary: "gemini-gemini-3.8-flash-high", extra: ["agy-gemini-weekly"] },
+    };
+    const OVERVIEW_LABEL = {
+      "codex-primary": "Weekly remaining",
+      "codex-credit-balance": "Credit balance",
+      "openrouter-account-credits": "Account balance",
+      "openrouter-usage_daily": "Key spend today (UTC)",
+      "rolling_5h": "5-hour credits remaining",
+      "weekly": "Weekly remaining",
+      "grok-included-allowance": "Weekly remaining",
+      "grok-prepaid": "Prepaid credits",
+      "gemini-gemini-3.8-flash-high": "Flash allowance remaining",
+      "agy-gemini-weekly": "Weekly remaining",
+    };
+    const OVERVIEW_CONTEXT = {
+      "gemini-gemini-3.8-flash-high": "Gemini 3.8 Flash · High context",
+    };
+    const PAIRED = {
+      claude: [
+        { id: "claude-five-hour", label: "Current / 5-hour used", weekly: false },
+        { id: "claude-weekly", label: "Weekly used", weekly: true },
+      ],
+      zai: [
+        { id: "rolling_5h", label: "Current / 5-hour used", weekly: false },
+        { id: "weekly", label: "Weekly used", weekly: true },
+      ],
+      gemini: [
+        { id: "agy-gemini-5h", label: "Current / 5-hour used", weekly: false },
+        { id: "agy-gemini-weekly", label: "Weekly used", weekly: true },
+      ],
+    };
+    const METRIC_LABELS = {
+      authentication: "Authentication",
+      coordinatorModel: "Default coordinator",
+      coordinatorEffort: "Coordinator effort",
+      rateLimitTier: "Account limit tier",
+      extraUsageEnabled: "Extra usage enabled",
+      weeklyUsageShare: "Share of weekly usage by product",
+      sharePercent: "Share of recorded usage (%)",
+      resetCreditAvailability: "Reset credits and expiry",
+      lifetimeTokens: "Lifetime tokens",
+      peakDailyTokens: "Peak daily tokens",
+      recentDailyTokens: "Recent daily tokens",
+      rateLimitResetCredits: "Rate-limit reset credits",
+      expiresAt: "Expires at",
+      grantedAt: "Granted at",
+      startDate: "Start date",
+      tokens: "Tokens",
+      title: "Title",
+      status: "Status",
+      currentStreakDays: "Current streak (days)",
+      longestStreakDays: "Longest streak (days)",
+      longestRunningTurnSec: "Longest running turn (sec)",
+      latestDailyDate: "Latest daily date",
+      latestDailyTokens: "Latest daily tokens",
+      accountType: "Account type",
+      planType: "Plan type",
+      hasCredits: "Has credits",
+      unlimitedCredits: "Unlimited credits",
+      rateLimitResetCreditsAvailable: "Reset credits available",
+      keyLabelPresent: "Key label present",
+      isFreeTier: "Free tier key",
+      limitReset: "Key limit reset",
+      planLevel: "Plan level",
+      omnirouteStatus: "OmniRoute status",
+      omnirouteVersion: "OmniRoute version",
+      setupComplete: "Setup complete",
+      requests: "Recorded requests",
+      successfulRequests: "Successful requests",
+      successRatePct: "Success rate",
+      promptTokens: "Prompt tokens",
+      completionTokens: "Completion tokens",
+      totalTokens: "Total tokens",
+      nominalCostUsd: "Nominal catalog cost (USD)",
+      firstRequest: "First recorded request",
+      lastRequest: "Last recorded request",
+      recordedBillableUsd: "Recorded billable (USD)",
+      pendingRequests: "Pending requests",
+      activeRequests: "Active requests",
+      deepseekProviderRequests: "DeepSeek provider requests",
+      deepseekProviderTokens: "DeepSeek provider tokens",
+      deepseekProviderNominalCostUsd: "DeepSeek provider nominal cost (USD)",
+      quotaEntries: "Quota entries",
+      quotaKnownTotals: "Quota rows with known totals",
+      quotaUnknownTotals: "Quota rows with unknown totals",
+      localSessionsSeen: "Local sessions seen",
+      localSessionsScanned: "Local sessions scanned",
+      localSessionsWithUsage: "Local sessions with usage",
+      localLookupsFailedOrEmpty: "Local lookups failed or empty",
+      localTotalTokens: "Local total tokens",
+      localTotalTokensPartial: "Local token total is partial",
+      localEstimatedCostUsd: "Local estimated cost (USD)",
+      localEstimatedCostPartial: "Local cost is partial",
+      authFilePresent: "Auth file present",
+      subscriptionTier: "Subscription tier",
+      onDemandEnabled: "On-demand enabled",
+      isUnifiedBillingUser: "Unified billing user",
+      currentPeriodType: "Current period type",
+      currentPeriodStart: "Current period start",
+      currentPeriodEnd: "Current period end",
+      gemini38FlashQuotaRows: "Gemini 3.8 Flash quota rows",
+      gemini38FlashAllowance: "Gemini 3.8 Flash allowance",
+      gemini38FlashVariants: "Gemini 3.8 Flash catalog variants",
+      quotaModelCount: "Quota model count",
+      catalogCount: "Catalog count",
+      identitySource: "Identity source",
+      agyAuthCached: "agy auth cached",
+      agyOfficialQuotaCommand: "agy official quota command",
+      agyCliAccountMatched: "agy CLI account matched",
+      agyModelsExit: "agy models exit",
+      subscriptionTierId: "Subscription tier id",
+      subscriptionTierName: "Subscription tier name",
+      paidTierId: "Paid tier id",
+      paidTierName: "Paid tier name",
+      cloudaicompanionProject: "Cloud AI companion project",
+      gcpManaged: "GCP managed",
+      agyOauthSubjectFingerprint: "OAuth subject fingerprint",
+      billingHistoryPeriods: "Billing history periods",
+    };
+
+    function winById(p, id) {
+      return (p.windows || []).find(w => w && w.id === id) || null;
+    }
+    function markSvg(id) {
+      const paths = {
+        claude: '<path d="M12 4v16M4 12h16M6.3 6.3l11.4 11.4M6.3 17.7 17.7 6.3M8.5 4.7l7 14.6M4.7 8.5l14.6 7M4.7 15.5l14.6-7M8.5 19.3l7-14.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+        codex: '<circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.2 15.2V8.8h3.1c1.7 0 2.7.9 2.7 2.3s-1 2.4-2.7 2.4H10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+        openrouter: '<path d="M7.5 12h9M13 8.5 16.5 12 13 15.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+        zai: '<path d="M8 8.5h8L8 15.5h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+        grok: '<path d="M8 16V8l4 4.8L16 8v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+        gemini: '<path d="M12 5.5 13.4 10l4.6.2-3.6 2.8 1.2 4.4L12 14.6 8.4 17.4l1.2-4.4-3.6-2.8L10.6 10z" fill="currentColor"/>',
+        omniroute: '<circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 6.5v2.2M12 15.3v2.2M6.5 12h2.2M15.3 12h2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+      };
+      return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[id] || paths.omniroute}</svg>`;
+    }
+    function gaugeSvg(remainingPct) {
+      const v = clampPct(remainingPct);
+      if (v === null) {
+        return `<svg class="gauge unknown" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--bar)" stroke-width="3"/><circle cx="18" cy="18" r="4" fill="currentColor"/></svg>`;
+      }
+      return `<svg class="gauge" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--bar)" stroke-width="3"/><circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="${v} 100" transform="rotate(-90 18 18)"/></svg>`;
+    }
+    function usedPercentOf(w) {
+      if (!w) return null;
+      if (isNum(w.usedPercent)) return w.usedPercent;
+      if (isNum(w.remainingPercent)) return Math.max(0, Math.min(100, 100 - w.remainingPercent));
+      if (isNum(w.used) && isNum(w.total) && w.total > 0) return (w.used / w.total) * 100;
+      return null;
+    }
+    function remainingVsUsed(w) {
+      if (!w) return "unavailable";
+      const remP = isNum(w.remainingPercent) ? pct(w.remainingPercent) : null;
+      const usedP = isNum(w.usedPercent) ? pct(w.usedPercent) : null;
+      if (w.percentOnly || (w.unit === "percent" && !isNum(w.used) && !isNum(w.total) && !isNum(w.remaining))) {
+        if (remP && usedP) return `${remP} remaining · ${usedP} used`;
+        if (remP) return `${remP} remaining`;
+        if (usedP) return `${usedP} used`;
+        return "unavailable";
+      }
+      const parts = [];
+      if (isNum(w.remaining)) parts.push(`${amount(w, w.remaining)} remaining`);
+      else if (remP) parts.push(`${remP} remaining`);
+      if (isNum(w.used)) parts.push(`${amount(w, w.used)} used`);
+      else if (usedP) parts.push(`${usedP} used`);
+      if (isNum(w.total)) parts.push(`${amount(w, w.total)} total`);
+      return parts.length ? parts.join(" · ") : "unavailable";
+    }
+    function heroValue(w, mode) {
+      if (!w) return "unavailable";
+      if (mode === "remaining-amount") {
+        return isNum(w.remaining) ? amount(w, w.remaining) : "unavailable";
+      }
+      if (isNum(w.remainingPercent)) return pct(w.remainingPercent);
+      if (isNum(w.remaining)) return amount(w, w.remaining);
+      if (w.percentOnly && isNum(w.usedPercent)) return pct(w.remainingPercent);
+      return "unavailable";
+    }
+    function overviewHeroLabel(w) {
+      if (!w) return "Primary window unavailable";
+      if (OVERVIEW_LABEL[w.id]) return OVERVIEW_LABEL[w.id];
+      const raw = String(w.label || w.id || "Window");
+      if (isNum(w.remainingPercent) || w.percentOnly || w.unit === "percent") {
+        return /remaining/i.test(raw) ? raw : raw + " remaining";
+      }
+      return raw;
+    }
+    function overviewStatLabel(w) {
+      if (!w) return "";
+      return OVERVIEW_LABEL[w.id] || w.label || w.id;
+    }
+    function friendlyMetric(key) {
+      if (METRIC_LABELS[key]) return METRIC_LABELS[key];
+      const s = String(key).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+      if (!s) return s;
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+    function cell(value, unitHint) {
+      if (value === null || value === undefined || value === "") return "unavailable";
+      if (typeof value === "boolean") return value ? "yes" : "no";
+      if (isNum(value)) {
+        if (unitHint === "usd") return "$" + fmt(value);
+        if (unitHint === "pct") return pct(value);
+        return fmt(value, Math.abs(value) >= 100 ? 0 : 2);
+      }
+      if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value)) {
+        const w = whenParts(value);
+        return `${w.local}${w.rel ? " (" + w.rel + ")" : ""}`;
+      }
+      return String(value);
+    }
+
+    function orderedProviders(list) {
+      const byId = {};
+      (list || []).forEach(p => { if (p && p.id) byId[p.id] = p; });
+      const out = [];
+      ORDER.forEach(id => { if (byId[id]) out.push(byId[id]); });
+
+      return out;
+    }
+
+    function omniHero(p) {
+      const m = p.metrics || {};
+      const req = isNum(m.requests) ? fmt(m.requests, 0) : "unavailable";
+      const tok = isNum(m.totalTokens) ? fmt(m.totalTokens, 0) : "unavailable";
+      const ok = isNum(m.successRatePct) ? pct(m.successRatePct) : "unavailable";
+      return {
+        value: isNum(m.advertisedRouteCount) ? fmt(m.advertisedRouteCount, 0) : "unavailable",
+        label: "Advertised routes · includes aliases and presets",
+        sub: `${isNum(m.quotaEntries) ? fmt(m.quotaEntries, 0) : "Unknown"} quota connections · ${isNum(m.quotaKnownTotals) ? fmt(m.quotaKnownTotals, 0) : "unknown"} numeric quota totals`,
+        gauge: null,
+        extras: [
+          { k: "Recorded requests", v: req },
+          { k: "Observed success", v: ok },
+        ],
+        reset: "",
+      };
+    }
+
+    function pairedHero(p) {
+      const spec = PAIRED[p.id] || [];
+      const periods = spec.map(item => {
+        const w = winById(p, item.id);
+        const used = usedPercentOf(w);
+        return {
+          id: item.id,
+          label: item.label,
+          value: used === null ? "unavailable" : pct(used),
+          reset: periodReset(w && w.resetsAt, item.weekly),
+          gauge: used,
+        };
+      });
+      return {
+        paired: true,
+        periods,
+        note: p.id === "gemini" ? "Shared Gemini Models quota · Antigravity source"
+          : p.id === "claude" ? [p.metrics && p.metrics.planType ? String(p.metrics.planType).toUpperCase() : "Plan unavailable", "OAuth", p.metrics && p.metrics.coordinatorModel, p.metrics && p.metrics.coordinatorEffort ? p.metrics.coordinatorEffort + " effort" : ""].filter(Boolean).join(" · ") : "",
+        tz: "Times in IST (Asia/Kolkata)",
+        value: periods[0] ? periods[0].value : "unavailable",
+        label: periods[0] ? periods[0].label : "Primary window unavailable",
+        sub: "",
+        gauge: periods[0] ? periods[0].gauge : null,
+        extras: [],
+        reset: "",
+      };
+    }
+    function cardHero(p) {
+      if (p.status === "loading") {
+        return { value: "Loading", label: "Waiting for this source", sub: "", gauge: null, extras: [], reset: "" };
+      }
+      if (p.id === "omniroute") return omniHero(p);
+      if (PAIRED[p.id]) {
+        if (p.status === "error" && !(p.windows || []).length) {
+          return { value: "Unavailable", label: "No numeric window from this source", sub: p.error ? "See details for the error" : "", gauge: null, extras: [], reset: "" };
+        }
+        return pairedHero(p);
+      }
+      const spec = HERO[p.id] || {};
+      const primary = spec.primary ? winById(p, spec.primary) : null;
+      const extras = (spec.extra || []).map(id => winById(p, id)).filter(Boolean);
+      if (p.status === "error" && !primary && !(p.windows || []).length) {
+        return { value: "Unavailable", label: "No numeric window from this source", sub: p.error ? "See details for the error" : "", gauge: null, extras: [], reset: "" };
+      }
+      const mode = p.id === "openrouter" ? "remaining-amount" : "";
+      const value = heroValue(primary, mode);
+      const label = overviewHeroLabel(primary);
+      const context = primary && OVERVIEW_CONTEXT[primary.id] ? OVERVIEW_CONTEXT[primary.id] : "";
+      const vs = remainingVsUsed(primary);
+      const subParts = [];
+      if (context) subParts.push(context);
+      if (vs && vs !== "unavailable") subParts.push(vs);
+      const extrasView = extras.map(w => ({
+        k: overviewStatLabel(w),
+        v: isNum(w.remaining) ? amount(w, w.remaining)
+          : (isNum(w.remainingPercent) ? pct(w.remainingPercent) + " remaining"
+            : (isNum(w.used) ? amount(w, w.used) + " used" : "unavailable")),
+      }));
+      let remPct = null;
+      if (primary && isNum(primary.remainingPercent)) remPct = primary.remainingPercent;
+      else if (primary && isNum(primary.remaining) && isNum(primary.total) && primary.total > 0) remPct = (primary.remaining / primary.total) * 100;
+      return {
+        value,
+        label,
+        sub: subParts.join(" · "),
+        gauge: remPct,
+        extras: extrasView,
+        reset: resetLine(primary && primary.resetsAt),
+      };
+    }
+
+    function periodsMarkup(hero) {
+      const blocks = (hero.periods || []).map(s => `<div class="period" data-period="${esc(s.id)}">
+          <div class="period-label">${esc(s.label)}</div>
+          <div class="period-top">
+            ${gaugeSvg(s.gauge)}
+            <div class="period-value">${esc(s.value)}</div>
+          </div>
+          <div class="period-reset">${esc(s.reset)}</div>
+        </div>`).join("");
+      return `<div class="periods">${blocks}</div>
+        ${hero.note ? `<div class="period-note">${esc(hero.note)}</div>` : ""}
+        ${hero.tz ? `<div class="tz-note">${esc(hero.tz)}</div>` : ""}`;
+    }
+    function resetCreditsMarkup(p, detail = false) {
+      if (p.id !== "codex" && p.id !== "grok") return "";
+      const m = p.metrics || {};
+      const rawCount = m.rateLimitResetCreditsAvailable;
+      const count = Number.isInteger(rawCount) && rawCount >= 0 ? rawCount : null;
+      const rows = Array.isArray(m.rateLimitResetCredits)
+        ? m.rateLimitResetCredits.filter(r => r && typeof r === "object") : [];
+      const now = new Date();
+      const available = rows.filter(r => r.status === "available");
+      const dates = available.map(r => parseIso(r.expiresAt)).filter(d => d && d > now).sort((a, b) => a - b);
+      const next = count === 0 ? null : dates[0];
+      let expiry = count === 0 ? "No available credits" : "Expiry not reported";
+      if (next) expiry = `${fmtIst(next, "card-weekly")} · ${fmtRel(next, now)}`;
+      const incomplete = count !== 0 && (available.some(r => !parseIso(r.expiresAt)) || (count !== null && available.length < count));
+      const stale = p.stale || p.status === "stale";
+      const summary = `<dl class="stats reset-credits" aria-label="Reset credits">
+        <div class="stat"><dt>${stale ? "Last reported resets available" : "Resets available"}</dt><dd>${count === null ? "unavailable" : esc(count)}</dd></div>
+        <div class="stat"><dt>${incomplete && next ? "Earliest reported credit expiry" : "Next credit expiry"}</dt><dd>${esc(expiry)}</dd></div>
+      </dl>`;
+      if (!detail) return summary;
+      let guidance;
+      if (p.id === "codex") {
+        guidance = "In Codex, ask to use one reset credit and confirm that redemption. The Codex reset tool permits redemption when a 5-hour or weekly window is at least 90% used. Check the earliest expiry before choosing when to redeem. This dashboard only displays credits.";
+      } else {
+        guidance = "The installed Grok CLI billing interface does not report reset-credit counts, expiry dates, or redemption instructions. Check Grok Settings → Usage for those details; unavailable does not mean zero. The weekly allowance reset below is automatic and is separate from an expiring reset credit.";
+      }
+      const sorted = [...rows].sort((a, b) => (parseIso(a.expiresAt)?.getTime() ?? Infinity) - (parseIso(b.expiresAt)?.getTime() ?? Infinity));
+      const table = sorted.length ? tableFromRows(["Reset credit", "Status", "Expires (IST)", "Time left", "Granted (IST)"], sorted.map(r => {
+        const expiry = parseIso(r.expiresAt);
+        const expired = expiry && expiry <= now;
+        return [r.title || "Reset credit", expired && r.status === "available" ? "expired (reported available)" : (r.status || "unavailable"),
+          expiry ? fmtLocal(expiry) : "not reported", expiry ? (expired ? "Expired" : fmtRel(expiry, now)) : "unavailable",
+          r.grantedAt ? fmtLocal(parseIso(r.grantedAt)) : "not reported"];
+      })) : "";
+      return `<div class="section" id="reset-credit-details"><h3>Rate-limit reset credits</h3>${summary}${table}<h3>How to use</h3><p class="note">${esc(guidance)}</p></div>`;
+    }
+
+    const WEEKLY_WINDOW = {
+      codex: "codex-primary", claude: "claude-weekly", grok: "grok-included-allowance",
+      gemini: "agy-gemini-weekly", zai: "weekly",
+    };
+    const SESSION_WINDOW = { claude: "claude-five-hour", gemini: "agy-gemini-5h", zai: "rolling_5h" };
+    const CARD_SCOPE = {
+      codex: "Codex · shared account", claude: "Shared Claude account", grok: "Shared Grok allowance",
+      gemini: "Shared Gemini Models quota", openrouter: "V4.1 Flash · OpenRouter", zai: "5.3 Flash · Coding Plan",
+    };
+    function weeklyResetMarkup(iso) {
+      const date = parseIso(iso);
+      const day = date ? date.toLocaleDateString("en-IN", { timeZone: IST_TZ, day: "numeric", month: "short", year: "numeric" }) : "Not reported";
+      return `<div class="reset-panel">
+        <div class="eyebrow">Next weekly reset</div>
+        <div class="reset-date">${date ? esc(fmtRel(date)) : "Not reported"}</div>
+        <div class="reset-bottom"><span>${date ? `${esc(day)}, ${esc(fmtIst(date, "card-5h"))}` : "Date and time unavailable"}</span></div>
+      </div>`;
+    }
+    function renderCard(p) {
+      const curated = CURATED[p.id];
+      const cash = p.id === "openrouter";
+      const w = winById(p, cash ? "openrouter-account-credits" : WEEKLY_WINDOW[p.id]);
+      const used = usedPercentOf(w);
+      const known = cash ? !!w && isNum(w.remaining) : used !== null;
+      const value = p.status === "loading" ? "Loading" : known ? (cash ? "$" + w.remaining.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}) : fmt(used, 1)) : "Unavailable";
+      const session = SESSION_WINDOW[p.id] ? winById(p, SESSION_WINDOW[p.id]) : null;
+      const sessionUsed = usedPercentOf(session);
+      const cls = statusClass(p.status, p.stale);
+      const pid = esc(p.id);
+      const err = p.error && (p.status === "error" || p.stale) ? `<p class="error-text">${esc(p.error)}</p>` : "";
+      return `<article class="card${cash || p.id === "zai" ? " wide-card" : ""}" data-provider-id="${pid}" id="provider-${pid}" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" style="--accent:${esc(curated.accent)}">
+        <div class="card-head">
+          <span class="mark" aria-hidden="true">${markSvg(p.id)}</span>
+          <div class="who"><h2>${esc(curated.display)}</h2><p class="scope">${esc(CARD_SCOPE[p.id])}</p></div>
+          <span class="status-chip ${cls}">${esc(statusLabel(p.status, p.stale))}</span>
+        </div>
+        <div class="priority-metrics">
+          <div class="usage-primary">
+            <div class="eyebrow">${cash ? "Account balance · USD" : "Weekly utilization"}</div>
+            <div class="usage-number${known && p.status !== "loading" ? "" : " unknown-value"}">${esc(value)}${!cash && known && p.status !== "loading" ? '<span class="percent-sign">%</span>' : ""}</div>
+            ${cash ? '<div class="usage-caption">Shared OpenRouter credit balance</div>' : `<div class="usage-caption">${known ? "of weekly allowance used" : "No weekly figure reported"}</div>
+              <div class="usage-track" aria-hidden="true"><span style="width:${clampPct(used) ?? 0}%"></span></div>`}
+          </div>
+          ${cash ? '<div class="balance-note"><span class="eyebrow">Pay as you go</span><p>OpenRouter account credits</p><span>No session or weekly quota.</span></div>' : weeklyResetMarkup(w && w.resetsAt)}
+        </div>
+        ${SESSION_WINDOW[p.id] ? `<div class="session-detail"><div><span>Current session / 5-hour</span><strong>${sessionUsed === null ? "Unavailable" : esc(pct(sessionUsed)) + " used"}</strong></div><p>${esc(periodReset(session && session.resetsAt, true))}</p></div>` : ""}
+        ${resetCreditsMarkup(p)}
+        <div class="card-tail">${err}<div class="hint">View details <span aria-hidden="true">↗</span></div></div>
+      </article>`;
+    }
+
+    function tableFromRows(headers, rows, nowrapIdx) {
+      if (!rows.length) return `<p class="empty">None reported.</p>`;
+      const head = headers.map(h => `<th>${esc(h)}</th>`).join("");
+      const body = rows.map(r => `<tr>${r.map((c, i) => {
+        const cls = nowrapIdx && nowrapIdx.includes(i) ? ' class="amt"' : "";
+        return `<td${cls}>${esc(c)}</td>`;
+      }).join("")}</tr>`).join("");
+      return `<div class="scroll"><table class="wide"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+    }
+    function kvTable(entries) {
+      if (!entries.length) return "";
+      const rows = entries.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("");
+      return `<div class="scroll"><table class="kv">${rows}</table></div>`;
+    }
+    function flattenValue(value) {
+      if (value === null || value === undefined || value === "") return "unavailable";
+      if (typeof value === "boolean") return value ? "yes" : "no";
+      if (isNum(value)) return fmt(value);
+      if (typeof value !== "object") return String(value);
+      try { return JSON.stringify(value); } catch (e) { return String(value); }
+    }
+    function objectTable(obj) {
+      return kvTable(Object.entries(obj || {}).map(([k, v]) => [friendlyMetric(k), flattenValue(v)]));
+    }
+    function arrayOfObjectsTable(rows, rawDates) {
+      if (!rows.length) return `<p class="empty">None reported.</p>`;
+      const keys = [];
+      rows.forEach(row => {
+        Object.keys(row || {}).forEach(k => { if (!keys.includes(k)) keys.push(k); });
+      });
+      const headers = keys.map(friendlyMetric);
+      const body = rows.map(row => keys.map(k => {
+        const v = row ? row[k] : null;
+        if (v !== null && typeof v === "object") return flattenValue(v);
+        return rawDates ? flattenValue(v) : cell(v);
+      }));
+      return tableFromRows(headers, body);
+    }
+
+    function windowRow(w) {
+      const label = w.label || w.id || "";
+      const used = isNum(w.used) ? amount(w, w.used) : (isNum(w.usedPercent) ? pct(w.usedPercent) : "unavailable");
+      const rem = isNum(w.remaining) ? amount(w, w.remaining) : (isNum(w.remainingPercent) ? pct(w.remainingPercent) : "unavailable");
+      const total = isNum(w.total) ? amount(w, w.total) : "unavailable";
+      const reset = w.resetsAt ? `${whenParts(w.resetsAt).local} (${whenParts(w.resetsAt).rel || "time unknown"})` : "not reported";
+      const note = w.percentOnly ? "Absolute allowance unavailable" : (w.notes || "");
+      return [label, used, rem, total, unitLabel(w.unit), reset, note];
+    }
+
+    function metricSections(metrics) {
+      const m = metrics || {};
+      const complex = [];
+      const simple = [];
+      Object.entries(m).forEach(([k, v]) => {
+        if (k === "advertisedCatalog") return;
+        if (k === "rateLimitResetCredits" || k === "rateLimitResetCreditsAvailable") return;
+        if (Array.isArray(v) && v.every(x => x && typeof x === "object" && !Array.isArray(x))) {
+          complex.push([k, arrayOfObjectsTable(v)]);
+        } else if (v && typeof v === "object" && !Array.isArray(v)) {
+          complex.push([k, objectTable(v)]);
+        } else {
+          simple.push([friendlyMetric(k), cell(v, k.toLowerCase().includes("usd") || k.toLowerCase().includes("cost") ? "usd" : (String(k).toLowerCase().includes("pct") || String(k).toLowerCase().includes("percent") ? "pct" : null))]);
+        }
+      });
+      let html = "";
+      if (simple.length) html += `<div class="section"><h3>Account and extra metrics</h3>${kvTable(simple)}</div>`;
+      complex.forEach(([k, table]) => {
+        html += `<div class="section"><h3>${esc(friendlyMetric(k))}</h3>${table}</div>`;
+      });
+      return html;
+    }
+
+    function modelsSection(models) {
+      const rows = models || [];
+      if (!rows.length) return "";
+      return `<div class="section"><h3>Models and sessions</h3>${arrayOfObjectsTable(rows)}</div>`;
+    }
+
+    let omniQuery = "";
+    let omniConfiguredOnly = true;
+    function omniCatalogResults(p) {
+      if (!p.metrics || !isNum(p.metrics.advertisedRouteCount)) return '<p class="empty">Catalog unavailable or still loading.</p>';
+      const rows = (p.metrics && p.metrics.advertisedCatalog) || [];
+      const query = omniQuery.trim().toLowerCase();
+      const matches = rows.filter(r => (!omniConfiguredOnly || r.configured !== false || r.provider === "combo") && `${r.model} ${r.provider}`.toLowerCase().includes(query));
+      const support = v => v === true ? "yes" : v === false ? "no" : "unknown";
+      return `<p class="meta">${fmt(matches.length, 0)} matching routes. Showing the first 100; narrow your search to find more. Capabilities are catalog declarations, not tested guarantees.</p>${tableFromRows(["Route / model ID", "Catalog provider", "Context tokens", "Max output", "Tools", "Vision", "Reasoning", "Effort options"], matches.slice(0, 100).map(r => [r.model, r.provider, isNum(r.contextTokens) ? fmt(r.contextTokens, 0) : "unknown", isNum(r.maxOutputTokens) ? fmt(r.maxOutputTokens, 0) : "unknown", support(r.tools), support(r.vision), support(r.reasoning), r.efforts || "not reported"]))}`;
+    }
+    function omniSection(p) {
+      if (p.id !== "omniroute") return "";
+      return `<div class="section"><h3>Model catalog</h3>
+        <p>Listed routes are not verified usable models. Aliases can point to the same model; routing presets can select different providers.</p>
+        <label for="omni-search">Search model, provider or preset</label>
+        <input id="omni-search" type="search" value="${esc(omniQuery)}" placeholder="e.g. deepseek, gemini, auto/coding" style="display:block;width:100%;box-sizing:border-box;padding:.7rem;margin:.5rem 0" />
+        <label><input id="omni-configured" type="checkbox" ${omniConfiguredOnly ? "checked" : ""} /> Configured providers and routing presets only</label>
+        <div id="omni-results">${omniCatalogResults(p)}</div>
+        </div><div class="section"><h3>Using OmniRoute</h3>
+        <ul><li>Use an exact advertised route when model identity matters. A preset can choose another model.</li>
+        <li>Check provider activity below for observed success and latency; these are historical logs, not current health checks.</li>
+        <li>Unknown quota means no confirmed balance. The direct provider cards remain separate account measurements; they are not automatically the same OmniRoute connection.</li>
+        <li>OpenCode's <code>/omniroute-usage</code> command reports router usage. Its <code>/usage</code> and <code>/balance</code> commands remain separate.</li></ul>
+        <p><a href="http://127.0.0.1:20128/dashboard/usage" target="_blank" rel="noopener">Open OmniRoute usage</a> · <a href="http://127.0.0.1:20128/dashboard" target="_blank" rel="noopener">Open OmniRoute dashboard</a></p></div>`;
+    }
+
+    function advancedBlock(p) {
+      const windows = (p.windows || []).map(w => ({
+        id: w.id, label: w.label, kind: w.kind, unit: w.unit, evidence: w.evidence || "",
+        used: w.used, total: w.total, remaining: w.remaining,
+        usedPercent: w.usedPercent, remainingPercent: w.remainingPercent,
+        resetsAtUtc: w.resetsAt || "", countdown: w.countdown || "",
+        percentOnly: w.percentOnly, remainingOnly: w.remainingOnly,
+      }));
+      return `<details class="advanced" id="dialog-advanced"><summary id="dialog-advanced-summary">Advanced detail · raw IDs and provenance</summary>
+        ${kvTable([
+          ["Provider id", p.id || "unavailable"],
+          ["Backend title", p.title || "unavailable"],
+          ["Status", p.status || "unavailable"],
+          ["Primary status", p.primaryStatus || "unavailable"],
+          ["Stale", p.stale ? "yes" : "no"],
+          ["Scope", p.scope || "unavailable"],
+          ["Scope id", p.scopeId || "unavailable"],
+          ["Source", p.source || "unavailable"],
+          ["Observed (UTC)", p.sourceTimestamp || "unavailable"],
+          ["Error", p.error || "none"],
+        ])}
+        <p class="meta" style="margin:.7rem 0 .35rem">Windows with raw identifiers</p>
+        ${arrayOfObjectsTable(windows, true)}
+      </details>`;
+    }
+
+    function dialogHtml(p) {
+      const curated = CURATED[p.id] || { display: p.title || p.id };
+      const hero = cardHero(p);
+      const windows = p.windows || [];
+      const winTable = windows.length
+        ? tableFromRows(["Window", "Used", "Remaining", "Total", "Unit", "Next reset (IST)", "Notes"], windows.map(windowRow), [1, 2, 3])
+        : `<p class="empty">No numeric windows from this source.</p>`;
+      const notes = (p.notes || []).map(n => `<li>${esc(n)}</li>`).join("");
+      const err = p.error ? `<p class="error-text">Error: ${esc(p.error)}</p>` : "";
+      const observed = p.sourceTimestamp ? whenParts(p.sourceTimestamp) : null;
+      const summary = hero.periods
+        ? periodsMarkup(hero)
+        : `<div class="hero">
+            ${p.id === "omniroute" ? "" : gaugeSvg(hero.gauge)}
+            <div class="hero-copy">
+              <div class="hero-value">${esc(hero.value)}</div>
+              <div class="hero-label">${esc(hero.label)}</div>
+              <div class="hero-sub">${esc(hero.sub)}</div>
+              ${hero.reset ? `<div class="reset">${esc(hero.reset)}</div>` : ""}
+            </div>
+          </div>`;
+      return `
+        <div class="section" id="dialog-hero">
+          <h3>Summary</h3>
+          ${summary}
+          ${err}
+          <p class="meta">${esc(p.source || "")}${observed ? " · observed " + esc(observed.local) + " / " + esc(observed.utc) + " UTC" : ""}</p>
+        </div>
+        ${resetCreditsMarkup(p, true)}
+        <div class="section"><h3>Usage windows</h3>${winTable}</div>
+        ${omniSection(p)}
+        ${metricSections(p.metrics)}
+        ${p.id === "omniroute" ? `<div class="section"><h3>Observed model activity · API returns up to 50 rows</h3>${arrayOfObjectsTable(p.models || [])}</div>` : modelsSection(p.models)}
+        ${notes ? `<div class="section"><h3>Notes</h3><ul class="notes">${notes}</ul></div>` : ""}
+        ${advancedBlock(p)}
+      `;
+    }
+
+    const dialog = document.getElementById("provider-dialog");
+    const dialogBody = document.getElementById("dialog-body");
+    let inflight = false;
+    let lastGood = null;
+    let dialogOpenId = null;
+    let lastProviderId = null;
+    let returnFocusEl = null;
+    dialogBody.addEventListener("input", (e) => {
+      if (e.target.id !== "omni-search" && e.target.id !== "omni-configured") return;
+      if (e.target.id === "omni-search") omniQuery = e.target.value;
+      else omniConfiguredOnly = e.target.checked;
+      const p = providerMap(lastGood).omniroute;
+      if (p) document.getElementById("omni-results").innerHTML = omniCatalogResults(p);
+    });
+
+    function providerMap(data) {
+      const map = {};
+      (data && data.providers || []).forEach(p => { if (p && p.id) map[p.id] = p; });
+      return map;
+    }
+    function fillDialogChrome(p) {
+      const curated = CURATED[p.id] || { display: p.title || p.id, accent: "#64748b" };
+      document.getElementById("dialog-title").textContent = curated.display;
+      document.getElementById("dialog-scope").textContent = p.scope || "";
+      const st = document.getElementById("dialog-status");
+      st.textContent = statusLabel(p.status, p.stale);
+      st.className = "status-chip " + statusClass(p.status, p.stale);
+      document.getElementById("dialog-mark").innerHTML = markSvg(p.id);
+      dialog.style.setProperty("--accent", curated.accent);
+      dialog.setAttribute("aria-labelledby", "dialog-title");
+    }
+    function fillDialog(p, preserve) {
+      const advOpen = preserve ? !!(document.getElementById("dialog-advanced") && document.getElementById("dialog-advanced").open) : false;
+      const scroll = preserve ? dialogBody.scrollTop : 0;
+      const focusId = preserve && dialog.contains(document.activeElement) ? document.activeElement.id : null;
+      fillDialogChrome(p);
+      dialogBody.innerHTML = dialogHtml(p);
+      const adv = document.getElementById("dialog-advanced");
+      if (adv) adv.open = advOpen;
+      dialogBody.scrollTop = scroll;
+      if (focusId) {
+        const el = document.getElementById(focusId);
+        if (el) el.focus();
+      }
+    }
+    function focusables(root) {
+      return [...root.querySelectorAll('button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')]
+        .filter(el => !el.disabled && el.getClientRects().length);
+    }
+    function openProvider(id, fromEl) {
+      const data = lastGood || {};
+      const p = providerMap(data)[id];
+      if (!p) return;
+      dialogOpenId = id;
+      lastProviderId = id;
+      returnFocusEl = fromEl || document.getElementById("provider-" + id);
+      fillDialog(p, false);
+      if (typeof dialog.showModal === "function" && !dialog.open) dialog.showModal();
+      document.body.classList.add("dialog-open");
+      document.querySelectorAll("article.card").forEach(el => {
+        el.setAttribute("aria-expanded", el.getAttribute("data-provider-id") === id ? "true" : "false");
+      });
+      document.getElementById("dialog-close").focus();
+    }
+    function closeDialog() {
+      dialogOpenId = null;
+      if (dialog.open) dialog.close();
+    }
+    let focusTimers = [];
+    function scheduleFocus(el) {
+      focusTimers.forEach(clearTimeout);
+      focusTimers = [];
+      if (!el || typeof el.focus !== "function") return;
+      el.focus();
+      focusTimers.push(setTimeout(() => { if (el && typeof el.focus === "function") el.focus(); }, 0));
+      focusTimers.push(setTimeout(() => { if (el && typeof el.focus === "function") el.focus(); }, 30));
+    }
+    function focusTriggerCard() {
+      const el = document.getElementById(lastProviderId ? "provider-" + lastProviderId : "") || returnFocusEl;
+      scheduleFocus(el);
+    }
+    function onDialogClosed() {
+      dialogOpenId = null;
+      document.body.classList.remove("dialog-open");
+      document.querySelectorAll("article.card").forEach(el => el.setAttribute("aria-expanded", "false"));
+      focusTriggerCard();
+    }
+    dialog.addEventListener("close", onDialogClosed);
+    dialog.addEventListener("cancel", (e) => { e.preventDefault(); closeDialog(); });
+    dialog.addEventListener("click", (e) => {
+      const r = dialog.getBoundingClientRect();
+      const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (!inside) closeDialog();
+    });
+    document.getElementById("dialog-close").addEventListener("click", closeDialog);
+    dialog.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab") return;
+      const list = focusables(dialog);
+      if (!list.length) return;
+      const first = list[0];
+      const last = list[list.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+
+    function bindCards() {
+      document.querySelectorAll("article.card[data-provider-id]").forEach(el => {
+        const id = el.getAttribute("data-provider-id");
+        el.addEventListener("focus", () => {
+          lastProviderId = id;
+          returnFocusEl = el;
+          focusTimers.forEach(clearTimeout);
+          focusTimers = [];
+        });
+        el.addEventListener("click", () => openProvider(id, el));
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openProvider(id, el);
+          }
+        });
+      });
+    }
+
+    function captureUiState() {
+      const openIds = {};
+      const openId = dialog.open ? dialogOpenId : null;
+      if (openId) openIds[openId] = true;
+      const innerScroll = {};
+      if (openId) innerScroll[openId] = dialogBody.scrollTop || 0;
+      const ae = document.activeElement;
+      return {
+        openIds,
+        innerScroll,
+        advancedOpen: !!(openId && document.getElementById("dialog-advanced") && document.getElementById("dialog-advanced").open),
+        scrollX: window.scrollX || 0,
+        scrollY: window.scrollY || 0,
+        focusId: ae && ae.id,
+        dialogHadFocus: !!(openId && dialog.contains(ae)),
+        dialogOpenId: openId,
+        returnFocusId: returnFocusEl && returnFocusEl.id,
+      };
+    }
+    function restoreUiState(state) {
+      if (!state) return;
+      const keepId = state.dialogOpenId || (state.openIds && Object.keys(state.openIds)[0]);
+      if (keepId && lastGood) {
+        const p = providerMap(lastGood)[keepId];
+        if (p) {
+          dialogOpenId = keepId;
+          lastProviderId = keepId;
+          if (state.returnFocusId) returnFocusEl = document.getElementById(state.returnFocusId) || returnFocusEl;
+          fillDialog(p, true);
+          const adv = document.getElementById("dialog-advanced");
+          if (adv) adv.open = !!state.advancedOpen;
+          if (state.innerScroll && isNum(state.innerScroll[keepId])) dialogBody.scrollTop = state.innerScroll[keepId];
+          if (typeof dialog.showModal === "function" && !dialog.open) dialog.showModal();
+          document.body.classList.add("dialog-open");
+          document.querySelectorAll("article.card").forEach(el => {
+            el.setAttribute("aria-expanded", el.getAttribute("data-provider-id") === keepId ? "true" : "false");
+          });
+          if (state.dialogHadFocus && state.focusId) {
+            const el = document.getElementById(state.focusId);
+            if (el) el.focus();
+          }
+        } else {
+          const fallback = document.querySelector("article.card[data-provider-id]") || document.getElementById("page-title");
+          dialogOpenId = null;
+          lastProviderId = fallback && fallback.getAttribute && fallback.getAttribute("data-provider-id");
+          returnFocusEl = fallback;
+          if (dialog.open) dialog.close();
+          scheduleFocus(fallback);
+        }
+      } else if (dialog.open && !keepId) {
+        dialogOpenId = null;
+        dialog.close();
+      }
+      if (!dialog.open && state.focusId && String(state.focusId).indexOf("provider-") === 0) {
+        const el = document.getElementById(state.focusId);
+        if (el) scheduleFocus(el);
+      }
+      window.scrollTo(state.scrollX || 0, state.scrollY || 0);
+    }
+
+    function applySnapshot(data) {
+      lastGood = data;
+      const generated = data.generatedAt ? whenParts(data.generatedAt) : null;
+      document.getElementById("stamp").textContent = generated
+        ? `Updated ${generated.local}`
+        : "Updated time unavailable";
+      const staleParts = Array.isArray(data.staleComponents) ? data.staleComponents.filter(Boolean) : [];
+      let freshness = "Fresh";
+      if (data.loading) freshness = "Loading";
+      else if (data.stale) freshness = "Stale snapshot";
+      else if (staleParts.length) freshness = "Updated, some sources stale";
+      document.getElementById("stale").textContent = freshness;
+      document.getElementById("stale").className = "pill " + (data.stale || data.loading || staleParts.length ? "warn" : "ok");
+      document.getElementById("cards").innerHTML = orderedProviders(data.providers || []).map(renderCard).join("");
+      bindCards();
+      if (dialogOpenId) {
+        const p = providerMap(data)[dialogOpenId];
+        if (p) {
+          document.querySelectorAll("article.card").forEach(el => {
+            el.setAttribute("aria-expanded", el.getAttribute("data-provider-id") === dialogOpenId ? "true" : "false");
+          });
+        }
+      }
+    }
+
+    async function load(live = false) {
+      if (inflight) return;
+      inflight = true;
+      const button = document.getElementById("refresh-now");
+      const status = document.getElementById("refresh-state");
+      button.disabled = true;
+      if (live) {
+        button.textContent = "Fetching…";
+        button.setAttribute("aria-busy", "true");
+        status.textContent = "Checking live usage…";
+      }
+      try {
+        const res = await fetch(live ? "/api/usage/refresh" : "/api/usage", {
+          method: live ? "POST" : "GET", credentials: "same-origin", cache: "no-store"
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const uiState = captureUiState();
+        applySnapshot(data);
+        restoreUiState(uiState);
+        status.textContent = live ? "Live check complete · auto every 10 min" : "Auto · every 10 min";
+      } catch (err) {
+        if (live) status.textContent = "Live check failed · try again";
+        document.getElementById("stale").textContent = "Refresh error";
+        document.getElementById("stale").className = "pill error";
+        if (!lastGood) {
+          document.getElementById("cards").innerHTML = `<article class="card"><p class="error-text">${esc(err.message)}</p></article>`;
+        }
+      } finally {
+        inflight = false;
+        button.disabled = false;
+        button.textContent = "Fetch live usage";
+        button.removeAttribute("aria-busy");
+      }
+    }
+
+    function applyTheme(mode) {
+      const next = mode || "system";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("mud-theme", next); } catch (e) {}
+      document.querySelectorAll(".theme [data-theme-set]").forEach(btn => {
+        btn.setAttribute("aria-pressed", btn.getAttribute("data-theme-set") === next ? "true" : "false");
+      });
+    }
+    document.querySelectorAll(".theme [data-theme-set]").forEach(btn => {
+      btn.addEventListener("click", () => applyTheme(btn.getAttribute("data-theme-set")));
+    });
+    try { applyTheme(localStorage.getItem("mud-theme") || "system"); } catch (e) { applyTheme("system"); }
+
+    document.getElementById("refresh-now").addEventListener("click", () => load(true));
+    load();
+    // Read the local snapshot only; provider checks run server-side every ten minutes.
+    setInterval(load, 30000);
+  </script>
+</body>
+</html>

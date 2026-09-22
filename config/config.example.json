@@ -1,0 +1,79 @@
+{
+  "menubar": {
+    "columns": [
+      {
+        "label": "OAI",
+        "provider": "codex",
+        "window": "codex-primary",
+        "metric": "remainingPercent",
+        "field": "remainingPercent",
+        "title": "OpenAI Codex",
+        "enabled": true
+      },
+      {
+        "label": "CC",
+        "provider": "claude",
+        "window": "claude-weekly",
+        "metric": "remainingPercent",
+        "field": "remainingPercent",
+        "title": "Claude Code",
+        "fiveHourWindow": "claude-five-hour",
+        "enabled": true
+      },
+      {
+        "label": "GRK",
+        "provider": "grok",
+        "window": "grok-included-allowance",
+        "metric": "remainingPercent",
+        "field": "remainingPercent",
+        "title": "Grok 4.6",
+        "enabled": true
+      },
+      {
+        "label": "GEM",
+        "provider": "gemini",
+        "window": "agy-gemini-weekly",
+        "metric": "remainingPercent",
+        "field": "remainingPercent",
+        "title": "Google Gemini",
+        "fiveHourWindow": "agy-gemini-5h",
+        "enabled": true
+      },
+      {
+        "label": "AGC",
+        "provider": "gemini",
+        "window": "agy-claudegpt-weekly",
+        "metric": "remainingPercent",
+        "field": "remainingPercent",
+        "title": "AGY Claude/GPT",
+        "fiveHourWindow": "agy-claudegpt-5h",
+        "enabled": true
+      },
+      {
+        "label": "OR",
+        "provider": "openrouter",
+        "window": "openrouter-account-credits",
+        "metric": "usd",
+        "field": "remaining",
+        "title": "OpenRouter",
+        "enabled": true
+      },
+      {
+        "label": "GLM",
+        "provider": "zai",
+        "window": "weekly",
+        "metric": "remainingPercent",
+        "field": "remainingPercent",
+        "title": "GLM (Z.ai)",
+        "enabled": true
+      }
+    ],
+    "menuExtraWindows": [
+      {
+        "provider": "zai",
+        "window": "rolling_5h",
+        "label": "GLM 5-hour credits"
+      }
+    ]
+  }
+}
