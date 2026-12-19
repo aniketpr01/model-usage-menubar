@@ -1,12 +1,16 @@
 import json
 import tempfile
+import time
 import unittest
+import urllib.error
 from datetime import datetime, timezone
+from email.message import Message
 from pathlib import Path
 from unittest import mock
 
-from modelusage_service.claude import collect_claude, parse_claude_usage, read_claude_oauth
+from modelusage_service.claude import ClaudeProvider, collect_claude, parse_claude_usage, read_claude_oauth
 from modelusage_service.collectors import Collector, loading_snapshot
+from modelusage_service.providers.base import SourceError, _http_json
 
 NOW = datetime(2026, 9, 13, 10, tzinfo=timezone.utc)
 PAYLOAD = {
@@ -44,6 +48,18 @@ class ClaudeTests(unittest.TestCase):
         self.assertEqual([w['usedPercent'] for w in parsed['windows']], [25, 8])
         both = dict(PAYLOAD, limits=[{'kind': 'session', 'percent': 99}])
         self.assertEqual(parse_claude_usage(both, NOW)['windows'][0]['usedPercent'], 10)
+
+    def test_weekly_scoped_model_limit_becomes_its_own_window(self):
+        scoped = {'kind': 'weekly_scoped', 'percent': 5, 'resets_at': '2026-10-28T17:00:00+00:00',
+                  'scope': {'model': {'id': None, 'display_name': 'Fable'}, 'surface': None}}
+        unnamed = {'kind': 'weekly_scoped', 'percent': 9, 'scope': None}
+        parsed = parse_claude_usage(dict(PAYLOAD, limits=[scoped, unnamed]), NOW)
+        rows = {w['id']: w for w in parsed['windows']}
+        fable = rows['claude-weekly-scoped-fable']
+        self.assertEqual(fable['label'], 'Fable weekly')
+        self.assertEqual(fable['remainingPercent'], 95)
+        self.assertEqual(fable['resetsAt'], '2026-10-28T17:00:00Z')
+        self.assertEqual(len([w for w in rows if w.startswith('claude-weekly-scoped-')]), 1)
 
     def test_keychain_is_scoped_to_current_account_and_never_leaked(self):
         secret = json.dumps({'claudeAiOauth': {'accessToken': 'TEST_PRIVATE_TOKEN', 'subscriptionType': 'pro'}})
@@ -86,6 +102,58 @@ class ClaudeTests(unittest.TestCase):
         self.assertEqual(retained['sourceTimestamp'], good['sourceTimestamp'])
         self.assertEqual(retained['windows'][0]['usedPercent'], 10)
         self.assertIn('claude', [p['id'] for p in loading_snapshot()['providers']])
+        collector.close()
+
+    def test_expired_token_explains_refresh_without_calling_api(self):
+        fetch = mock.Mock(return_value=PAYLOAD)
+        expired = {'accessToken': 'TEST_PRIVATE_TOKEN', 'expiresAt': NOW.timestamp() * 1000 - 1}
+        with mock.patch('modelusage_service.providers.claude.read_claude_oauth', return_value=expired):
+            with self.assertRaises(RuntimeError) as raised:
+                collect_claude(Path('/tmp/no-claude-fixture'), fetch, NOW)
+        fetch.assert_not_called()
+        self.assertIn('run `claude` once to refresh it', str(raised.exception))
+        self.assertIn('2026-09-13T09:59:59Z', str(raised.exception))
+        self.assertNotIn('TEST_PRIVATE_TOKEN', str(raised.exception))
+
+    def test_unexpired_token_calls_api(self):
+        fetch = mock.Mock(return_value=PAYLOAD)
+        valid = {'accessToken': 'test', 'expiresAt': NOW.timestamp() * 1000 + 60_000}
+        with mock.patch('modelusage_service.providers.claude.read_claude_oauth', return_value=valid):
+            card = collect_claude(Path('/tmp/no-claude-fixture'), fetch, NOW)
+        fetch.assert_called_once()
+        self.assertEqual(card['status'], 'ok')
+
+    def test_http_429_exposes_retry_after_seconds(self):
+        for value, expected in [('3351', 3351), ('soon', None), ('nan', None), ('inf', None), (None, None)]:
+            headers = Message()
+            if value is not None:
+                headers['Retry-After'] = value
+            error = urllib.error.HTTPError('https://example.test/usage', 429, 'Too Many Requests', headers, None)
+            with mock.patch('modelusage_service.providers.base.urllib.request.urlopen', side_effect=error):
+                with self.assertRaises(SourceError) as raised:
+                    _http_json('https://example.test/usage')
+            self.assertTrue(raised.exception.retryable)
+            self.assertEqual(raised.exception.retry_after, expected)
+
+    def test_rate_limit_waits_for_retry_after_before_calling_again(self):
+        collector = Collector(home=Path('/tmp/no-claude-fixture'))
+        calls = []
+
+        def fetch(url, **kwargs):
+            calls.append(url)
+            raise SourceError('HTTP 429 from https://api.anthropic.com/api/oauth/usage', retryable=True, retry_after=3351)
+
+        ctx = collector._build_context(NOW, {})
+        ctx.fetch = fetch
+        provider = ClaudeProvider()
+        with mock.patch('modelusage_service.providers.claude.read_claude_oauth', return_value={'accessToken': 'test'}):
+            with self.assertRaises(SourceError):
+                provider.collect(ctx)
+            self.assertGreater(collector._backoff_until['claude'] - time.monotonic(), 3000)
+            with self.assertRaises(SourceError) as second:
+                provider.collect(ctx)
+        self.assertEqual(len(calls), 1)
+        self.assertIn('HTTP 429', str(second.exception))
         collector.close()
 
 

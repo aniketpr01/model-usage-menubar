@@ -38,9 +38,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "columns": [
             {"label": "OAI", "provider": "codex", "window": "codex-primary", "metric": "remainingPercent", "field": "remainingPercent", "title": "OpenAI Codex", "enabled": True},
             {"label": "CC", "provider": "claude", "window": "claude-weekly", "metric": "remainingPercent", "field": "remainingPercent", "title": "Claude Code", "fiveHourWindow": "claude-five-hour", "enabled": True},
-            {"label": "GRK", "provider": "grok", "window": "grok-included-allowance", "metric": "remainingPercent", "field": "remainingPercent", "title": "Grok 4.6", "enabled": True},
+            {"label": "GRK", "provider": "grok", "window": "grok-included-allowance", "metric": "remainingPercent", "field": "remainingPercent", "title": "Grok", "enabled": True},
             {"label": "GEM", "provider": "gemini", "window": "agy-gemini-weekly", "metric": "remainingPercent", "field": "remainingPercent", "title": "Google Gemini", "fiveHourWindow": "agy-gemini-5h", "enabled": True},
-            {"label": "AGC", "provider": "gemini", "window": "agy-claudegpt-weekly", "metric": "remainingPercent", "field": "remainingPercent", "title": "AGY Claude/GPT", "fiveHourWindow": "agy-claudegpt-5h", "enabled": True},
             {"label": "OR", "provider": "openrouter", "window": "openrouter-account-credits", "metric": "usd", "field": "remaining", "title": "OpenRouter", "enabled": True},
         ],
         "thresholds": {"green": 30, "orange": 10},

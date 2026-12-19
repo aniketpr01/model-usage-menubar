@@ -53,7 +53,7 @@ Refresh now ⌘R · Open dashboard ⌘D · Reload config · Low-quota alerts ✓
 | `CC` | Claude Code (`claude`) | Anthropic OAuth usage endpoint with your existing Claude Code login | `claude` logged in |
 | `GRK` | Grok (`grok`) | Grok CLI billing (ACP) | `grok` logged in |
 | `GEM` | Gemini models via Antigravity (`gemini`) | Antigravity LanguageServer on localhost, else `agy --print /quota` (0 tokens) | Antigravity app or `agy` logged in |
-| `AGC` | Antigravity Claude/GPT pool (`gemini`) | Same source as `GEM` | same as above |
+| — | Antigravity Claude/GPT pool (`gemini`) | Same source as `GEM`; shown as rows in the GEM dropdown | same as above |
 | `OR` | OpenRouter credits (`openrouter`) | OpenRouter credits API | `OPENROUTER_API_KEY` in `~/.env` |
 | — | GLM / Z.ai Coding Plan (`zai`) | Z.ai quota API (collected; add a column via config) | `ZAI_API_KEY` in `~/.env` |
 | — | OmniRoute (`omniroute`) | Local OmniRoute gateway APIs | OmniRoute running |

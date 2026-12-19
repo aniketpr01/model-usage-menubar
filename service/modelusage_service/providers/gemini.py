@@ -350,7 +350,7 @@ class _CatalogSkipped(Exception):
 
 class GeminiProvider(BaseProvider):
     id = "gemini"
-    title = "Gemini 3.8 Flash (agy / Antigravity)"
+    title = "Google Gemini (agy / Antigravity)"
 
     def _get_agy_bin(self) -> str:
         bin_path = self.options.get("agyBin") or AGY_BIN

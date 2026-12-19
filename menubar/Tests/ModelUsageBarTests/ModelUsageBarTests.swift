@@ -32,7 +32,7 @@ final class ModelUsageBarTests: XCTestCase {
         let response = try UsageMapper.parse(jsonData: data)
         let usageData = UsageMapper.map(response: response)
 
-        XCTAssertEqual(usageData.items.count, 6)
+        XCTAssertEqual(usageData.items.count, 5)
 
         // Slot 0: OAI (codex -> codex-primary, used 0.0 -> remaining 100%)
         let oai = usageData.items[0]
@@ -66,15 +66,13 @@ final class ModelUsageBarTests: XCTestCase {
         XCTAssertEqual(gem.displayValue, "55%")
         XCTAssertEqual(gem.remainingColor, .green)
 
-        // Slot 4: AGC (gemini -> agy-claudegpt-weekly)
-        let agc = usageData.items[4]
-        XCTAssertEqual(agc.slot.label, "AGC")
-        XCTAssertEqual(agc.slot.providerId, "gemini")
-        XCTAssertEqual(agc.percentInt, 100)
-        XCTAssertEqual(agc.displayTitle, "AGY Claude/GPT")
+        // The Claude/GPT pool is a GEM dropdown row, not its own column.
+        XCTAssertFalse(usageData.items.contains { $0.slot.windowId == "agy-claudegpt-weekly" })
+        XCTAssertEqual(usageData.detailItems[3].map(\.windowId), ["agy-claudegpt-weekly", "agy-claudegpt-5h"])
+        XCTAssertEqual(usageData.detailItems[3].first?.percentInt, 100)
 
-        // Slot 5: OR (openrouter -> openrouter-account-credits, remaining 5.59098 -> $5.59)
-        let orItem = usageData.items[5]
+        // Slot 4: OR (openrouter -> openrouter-account-credits, remaining 5.59098 -> $5.59)
+        let orItem = usageData.items[4]
         XCTAssertEqual(orItem.slot.label, "OR")
         XCTAssertEqual(orItem.slot.providerId, "openrouter")
         XCTAssertEqual(orItem.displayValue, "$5.59")
@@ -127,13 +125,9 @@ final class ModelUsageBarTests: XCTestCase {
         XCTAssertEqual(usageData.items[3].displayValue, "\u{2013}")
         XCTAssertNil(usageData.items[3].percentInt)
 
-        // Missing AGC window -> "–"
-        XCTAssertEqual(usageData.items[4].displayValue, "\u{2013}")
-        XCTAssertNil(usageData.items[4].percentInt)
-
         // Missing provider (openrouter not in providers list) -> "–"
-        XCTAssertEqual(usageData.items[5].displayValue, "\u{2013}")
-        XCTAssertNil(usageData.items[5].remainingCredits)
+        XCTAssertEqual(usageData.items[4].displayValue, "\u{2013}")
+        XCTAssertNil(usageData.items[4].remainingCredits)
     }
 
     func testRemainingConversion() {
@@ -310,7 +304,7 @@ final class ModelUsageBarTests: XCTestCase {
 
     func testOpenRouterMenuRowFormatting() {
         let item = ProviderUsageItem(
-            slot: ProviderSlot.allSlots[5],
+            slot: ProviderSlot.allSlots[4],
             rawPercent: nil,
             percentInt: nil,
             displayValue: "$5.59",
@@ -482,7 +476,7 @@ final class ModelUsageBarTests: XCTestCase {
         let nullProviders = try UsageMapper.parse(jsonData: Data(#"{"generatedAt":null,"stale":null,"providers":null}"#.utf8))
         XCTAssertTrue(nullProviders.providers.isEmpty)
         let emptyData = UsageMapper.map(response: nullProviders)
-        XCTAssertEqual(emptyData.items.count, 6)
+        XCTAssertEqual(emptyData.items.count, 5)
         XCTAssertTrue(emptyData.items.allSatisfy { $0.displayValue == "\u{2013}" && $0.countdown == nil })
 
         // missing providers key entirely
@@ -514,7 +508,7 @@ final class ModelUsageBarTests: XCTestCase {
         XCTAssertEqual(data.items[1].displayTitle, "Claude Code", "missing title falls back")
         XCTAssertEqual(data.items[2].displayValue, "10%", "status is case-insensitive; 100-90.5=9.5 rounds to 10")
         XCTAssertEqual(data.items[2].remainingColor, .orange)
-        XCTAssertEqual(data.items[5].displayValue, "\u{2013}", "wrong-typed remaining -> en dash")
+        XCTAssertEqual(data.items[4].displayValue, "\u{2013}", "wrong-typed remaining -> en dash")
     }
 
     /// Restored from v2: an unreachable server keeps the last values (with colours) and dims every column.
@@ -599,9 +593,9 @@ final class ModelUsageBarTests: XCTestCase {
         XCTAssertEqual(loading.items[3].remainingColor, .red, "stale/loading keeps the colour (dimmed at render)")
         XCTAssertTrue(loading.items[3].isStale)
         XCTAssertEqual(loading.items[3].countdown, ok.items[3].countdown)
-        XCTAssertEqual(loading.items[5].displayValue, "$5.59")
-        XCTAssertTrue(loading.items[5].isStale)
-        XCTAssertEqual(UsageMapper.formatMenuRow(item: loading.items[5]), "OpenRouter\t$5.59 left\t·   $5.41 of $11.00 used")
+        XCTAssertEqual(loading.items[4].displayValue, "$5.59")
+        XCTAssertTrue(loading.items[4].isStale)
+        XCTAssertEqual(UsageMapper.formatMenuRow(item: loading.items[4]), "OpenRouter\t$5.59 left\t·   $5.41 of $11.00 used")
 
         let unavailable = UsageMapper.map(response: UsageResponse(providers: [
             UsageProvider(id: "gemini", title: "Gemini", status: "unavailable", windows: []),
@@ -609,8 +603,8 @@ final class ModelUsageBarTests: XCTestCase {
         ]), lastKnown: ok, now: now)
         XCTAssertEqual(unavailable.items[3].displayValue, "\u{2013}")
         XCTAssertNil(unavailable.items[3].countdown, "no stale countdown next to an en dash")
-        XCTAssertEqual(unavailable.items[5].displayValue, "\u{2013}")
-        XCTAssertNil(unavailable.items[5].usedCredits)
+        XCTAssertEqual(unavailable.items[4].displayValue, "\u{2013}")
+        XCTAssertNil(unavailable.items[4].usedCredits)
         XCTAssertEqual(UsageMapper.formatMenuRow(item: unavailable.items[3]), "Google Gemini\t\u{2013}\t·   \u{2013}")
     }
 
@@ -801,8 +795,8 @@ final class ModelUsageBarTests: XCTestCase {
         let mapped = UsageMapper.map(response: resp)
         XCTAssertEqual(mapped.items[0].displayValue, "90%")
         XCTAssertNil(mapped.items[0].countdown, "missing reset -> empty row 2")
-        XCTAssertEqual(mapped.items[5].displayValue, "$5.59")
-        XCTAssertNil(mapped.items[5].countdown, "OR row 2 must be empty")
+        XCTAssertEqual(mapped.items[4].displayValue, "$5.59")
+        XCTAssertNil(mapped.items[4].countdown, "OR row 2 must be empty")
     }
 
     /// v4: a stale column (and the whole bar when unreachable) keeps its colour but is drawn at ~50% alpha.
@@ -925,14 +919,13 @@ final class ModelUsageBarTests: XCTestCase {
         XCTAssertEqual(cfg.notifications.enabled, true)
         XCTAssertEqual(cfg.notifications.belowPercent, 10.0)
 
-        XCTAssertEqual(cfg.columns.count, 6)
+        XCTAssertEqual(cfg.columns.count, 5)
         let labels = cfg.columns.map { $0.label }
-        XCTAssertEqual(labels, ["OAI", "CC", "GRK", "GEM", "AGC", "OR"])
+        XCTAssertEqual(labels, ["OAI", "CC", "GRK", "GEM", "OR"])
 
         XCTAssertEqual(cfg.menuExtraWindows.count, 0)
         XCTAssertEqual(cfg.columns.first { $0.label == "CC" }?.fiveHourWindow, "claude-five-hour")
         XCTAssertEqual(cfg.columns.first { $0.label == "GEM" }?.fiveHourWindow, "agy-gemini-5h")
-        XCTAssertEqual(cfg.columns.first { $0.label == "AGC" }?.fiveHourWindow, "agy-claudegpt-5h")
         XCTAssertNil(cfg.columns.first { $0.label == "OAI" }?.fiveHourWindow)
 
         XCTAssertEqual(cfg.layout.gap, 10.0)
@@ -943,14 +936,11 @@ final class ModelUsageBarTests: XCTestCase {
     }
 
     func testAGYClaudeGPTDefaultsAndFixtureWindows() throws {
-        XCTAssertEqual(MenubarConfig.defaultColumns.map(\.label), ["OAI", "CC", "GRK", "GEM", "AGC", "OR"])
-        let agc = try XCTUnwrap(MenubarConfig.defaultColumns.first { $0.label == "AGC" })
-        XCTAssertEqual(agc.provider, "gemini")
-        XCTAssertEqual(agc.window, "agy-claudegpt-weekly")
-        XCTAssertEqual(agc.metric, "remainingPercent")
-        XCTAssertEqual(agc.title, "AGY Claude/GPT")
+        XCTAssertEqual(MenubarConfig.defaultColumns.map(\.label), ["OAI", "CC", "GRK", "GEM", "OR"])
+        let gem = try XCTUnwrap(MenubarConfig.defaultColumns.first { $0.label == "GEM" })
+        XCTAssertEqual(gem.details?.map(\.window), ["agy-claudegpt-weekly", "agy-claudegpt-5h"])
         XCTAssertEqual(MenubarConfig.defaultColumns.compactMap(\.fiveHourWindow), [
-            "claude-five-hour", "agy-gemini-5h", "agy-claudegpt-5h"
+            "claude-five-hour", "agy-gemini-5h"
         ])
         XCTAssertTrue(MenubarConfig.defaultExtraWindows.isEmpty)
 
@@ -1024,7 +1014,7 @@ final class ModelUsageBarTests: XCTestCase {
         // Must record an error and not crash
         XCTAssertNotNil(result.error)
         // Config falls back to default
-        XCTAssertEqual(result.config.columns.count, 6)
+        XCTAssertEqual(result.config.columns.count, 5)
         XCTAssertEqual(result.config.endpoint, "http://127.0.0.1:17321")
         XCTAssertEqual(result.config.columns[0].label, "OAI")
     }
@@ -1307,12 +1297,12 @@ final class ModelUsageBarTests: XCTestCase {
             environment: [:]
         )
         XCTAssertNil(result.error)
-        XCTAssertEqual(result.config.activeColumns.map(\.label), ["OAI", "CC", "GRK", "GEM", "AGC", "OR"])
+        XCTAssertEqual(result.config.activeColumns.map(\.label), ["OAI", "CC", "GRK", "GEM", "OR"])
 
         let response = try UsageMapper.parse(jsonData: try loadFixtureData())
         let usage = UsageMapper.map(response: response, config: result.config)
         XCTAssertTrue(usage.extraItems.isEmpty)
-        XCTAssertEqual(usage.fiveHourItems.compactMap { $0?.windowId }, ["claude-five-hour", "agy-gemini-5h", "agy-claudegpt-5h"])
+        XCTAssertEqual(usage.fiveHourItems.compactMap { $0?.windowId }, ["claude-five-hour", "agy-gemini-5h"])
         let loading = UsageData.initialPlaceholder(config: result.config)
         XCTAssertTrue(loading.fiveHourItems.allSatisfy { $0 == nil })
 
@@ -1322,7 +1312,7 @@ final class ModelUsageBarTests: XCTestCase {
             environment: [:]
         )
         XCTAssertNil(example.error)
-        XCTAssertEqual(example.config.activeColumns.map(\.label), ["OAI", "CC", "GRK", "GEM", "AGC", "OR", "GLM"])
+        XCTAssertEqual(example.config.activeColumns.map(\.label), ["OAI", "CC", "GRK", "GEM", "OR", "GLM"])
         let glm = UsageMapper.map(response: response, config: example.config).items.last
         XCTAssertEqual(glm?.slot.providerId, "zai")
         XCTAssertEqual(glm?.slot.windowId, "weekly")
@@ -1361,7 +1351,6 @@ final class ModelUsageBarTests: XCTestCase {
         response = try UsageMapper.parse(jsonData: JSONSerialization.data(withJSONObject: root))
         usage = UsageMapper.map(response: response, config: .default)
         XCTAssertNil(usage.fiveHourItems[3])
-        XCTAssertNil(usage.fiveHourItems[4])
     }
 
     func testFiveHourRowsAreMappedUnderTheirColumnsAndFormattedAsIndentedSubrows() throws {
@@ -1398,15 +1387,14 @@ final class ModelUsageBarTests: XCTestCase {
         XCTAssertTrue(formattedRow1.hasPrefix("    5-hour\t"))
         XCTAssertTrue(formattedRow1.contains("100% left"))
 
-        let agyClaudeGPT5h = try XCTUnwrap(usageData.fiveHourItems[4])
+        let agyClaudeGPT5h = try XCTUnwrap(usageData.detailItems[3].first { $0.windowId == "agy-claudegpt-5h" })
         XCTAssertEqual(agyClaudeGPT5h.providerId, "gemini")
-        XCTAssertEqual(agyClaudeGPT5h.windowId, "agy-claudegpt-5h")
-        XCTAssertEqual(agyClaudeGPT5h.displayTitle, "5-hour")
+        XCTAssertEqual(agyClaudeGPT5h.displayTitle, "Claude/GPT 5-hour")
         XCTAssertEqual(agyClaudeGPT5h.percentInt, 100)
         XCTAssertTrue(UsageMapper.formatExtraWindowRow(item: agyClaudeGPT5h).contains("100% left"))
         XCTAssertNil(usageData.fiveHourItems[0])
         XCTAssertNil(usageData.fiveHourItems[2])
-        XCTAssertNil(usageData.fiveHourItems[5])
+        XCTAssertNil(usageData.fiveHourItems[4])
     }
 
     func testFiveHourAutoDetectionAndMissingDataOmitSubrow() throws {
@@ -1446,5 +1434,136 @@ final class ModelUsageBarTests: XCTestCase {
         let formattedIST = UsageMapper.formatResetDate(fixedDate, timeZone: ist)
         // UTC 12:00 is IST 17:30 (+5:30)
         XCTAssertTrue(formattedIST.contains("17:30 IST") || formattedIST.contains("17:30 GMT+5:30"), "Expected IST 17:30, got \(formattedIST)")
+    }
+
+    // MARK: - Detail rows, hidden columns and bars style
+
+    private let detailNow = UsageMapper.parseISO8601("2026-10-24T00:00:00Z")!
+
+    private func detailResponse() -> UsageResponse {
+        UsageResponse(generatedAt: "2026-10-24T00:00:00Z", providers: [
+            UsageProvider(id: "claude", title: "Claude Code", status: "ok", windows: [
+                UsageWindow(id: "claude-five-hour", label: "5-hour", usedPercent: 18, resetsAt: "2026-10-24T03:40:00Z"),
+                UsageWindow(id: "claude-weekly", label: "Weekly", usedPercent: 6, resetsAt: "2026-10-28T17:00:00Z"),
+                UsageWindow(id: "claude-weekly-scoped-fable", label: "Fable weekly", usedPercent: 5, resetsAt: "2026-10-28T17:00:00Z", unit: "percent"),
+                UsageWindow(id: "claude-extra-usage", label: "Extra usage spend / cap", usedPercent: nil, used: 1.25, unit: "usd")
+            ]),
+            UsageProvider(id: "grok", title: "Grok", status: "ok", windows: [
+                UsageWindow(id: "grok-included-allowance", label: "Weekly", usedPercent: 74, resetsAt: "2026-10-26T00:06:12Z"),
+                UsageWindow(id: "grok-prepaid", label: "Prepaid", usedPercent: nil, remaining: 0, unit: "usd"),
+                UsageWindow(id: "grok-local-tokens", label: "This Mac · last 8 CLI sessions", usedPercent: nil, used: 272_066, unit: "tokens", estimatedCostUsd: 0.18),
+                UsageWindow(id: "grok-local-model-grok-4.7-build", label: "grok-4.7-build", usedPercent: nil, used: 272_066, unit: "tokens")
+            ])
+        ])
+    }
+
+    func testDetailRowsResolveWildcardsUnitsAndSkipMissingWindows() {
+        let usage = UsageMapper.map(response: detailResponse(), now: detailNow, config: .default)
+        let labels = usage.items.map(\.slot.label)
+        let cc = usage.detailItems[labels.firstIndex(of: "CC")!]
+        XCTAssertEqual(cc.map(\.windowId), ["claude-weekly-scoped-fable", "claude-extra-usage"], "missing Opus/Sonnet/balance rows are skipped")
+        XCTAssertEqual(cc[0].displayTitle, "Fable weekly")
+        XCTAssertEqual(cc[0].percentInt, 95)
+        XCTAssertEqual(cc[1].valueText, "$1.25 used")
+
+        let grk = usage.detailItems[labels.firstIndex(of: "GRK")!]
+        XCTAssertEqual(grk.map(\.valueText), ["$0.00 left", "272.1k tokens   ·   ~$0.18", "272.1k tokens"])
+        XCTAssertEqual(grk[2].displayTitle, "grok-4.7-build")
+        XCTAssertEqual(UsageMapper.formatExtraWindowRow(item: grk[0]), "Prepaid credits\t\t$0.00 left")
+
+        let gem = usage.detailItems[labels.firstIndex(of: "GEM")!]
+        XCTAssertTrue(gem.isEmpty, "a provider absent from the response has no detail rows")
+    }
+
+    func testFormatTokens() {
+        XCTAssertEqual(UsageMapper.formatTokens(950), "950")
+        XCTAssertEqual(UsageMapper.formatTokens(272_066), "272.1k")
+        XCTAssertEqual(UsageMapper.formatTokens(29_220_068), "29.2M")
+        XCTAssertEqual(UsageMapper.formatTokens(1_239_656_365), "1.24B")
+    }
+
+    func testHiddenColumnsAndBarsStyleConfig() {
+        let json = #"{"menubar": {"hiddenColumns": ["OAI", "OR"], "layout": {"style": "bars"}}}"#
+        let result = ConfigLoader.load(jsonData: Data(json.utf8))
+        XCTAssertNil(result.error)
+        XCTAssertEqual(result.config.activeColumns.map(\.label), ["CC", "GRK", "GEM"])
+        XCTAssertTrue(result.config.layout.usesBars)
+
+        let bad = ConfigLoader.load(jsonData: Data(#"{"layout": {"style": "rings"}}"#.utf8))
+        XCTAssertNotNil(bad.error)
+        let empty = ConfigLoader.load(jsonData: Data(#"{"hiddenColumns": ["OAI", "CC", "GRK", "GEM", "OR"]}"#.utf8))
+        XCTAssertNotNil(empty.error, "hiding every column is rejected")
+    }
+
+    @MainActor
+    func testBarsStyleWidthUsesFiveHourRowAndTextColumnsStayText() {
+        var layout = LayoutConfig(labelFontSize: 10, valueFontSize: 11, countdownFontSize: 9.5, style: "bars")
+        let config = MenubarConfig(layout: layout, hiddenColumns: ["OAI", "OR"])
+        let usage = UsageMapper.map(response: detailResponse(), now: detailNow, config: config)
+        XCTAssertEqual(usage.items.map(\.slot.label), ["CC", "GRK", "GEM"])
+        let cc = usage.items[0]
+        let fiveHour = usage.fiveHourItems[0]
+        XCTAssertEqual(fiveHour?.percentInt, 82)
+
+        let barsWidth = StatusItemRenderer.columnWidth(for: cc, fiveHour: fiveHour, layout: layout)
+        let fonts = StatusItemRenderer.Fonts(layout: layout)
+        let expected = StatusItemRenderer.barsRow1(item: cc, fiveHour: fiveHour!, fonts: fonts).size().width
+        XCTAssertEqual(barsWidth, ceil(expected), accuracy: 0.01)
+        XCTAssertEqual(expected, StatusItemRenderer.barsRow1(item: cc, fiveHour: fiveHour, fonts: fonts).size().width)
+        let ccRow = StatusItemRenderer.barsRow1(item: cc, fiveHour: fiveHour, fonts: fonts).string
+        XCTAssertEqual(ccRow, "CC \(fiveHour!.countdown!)", "bars row shows the 5-hour countdown, not a percent")
+        // GRK has no 5-hour window: one weekly bar, labelled with the weekly countdown.
+        let grkRow = StatusItemRenderer.barsRow1(item: usage.items[1], fiveHour: nil, fonts: fonts).string
+        XCTAssertEqual(grkRow, "GRK \(usage.items[1].countdown!)")
+        let image = StatusItemRenderer.renderImage(for: usage, layout: layout)
+        XCTAssertEqual(
+            image.size.width,
+            StatusItemRenderer.totalWidth(for: usage.items, fiveHourItems: usage.fiveHourItems, layout: layout),
+            accuracy: 0.01
+        )
+        layout.style = "text"
+        XCTAssertNotEqual(StatusItemRenderer.columnWidth(for: cc, fiveHour: fiveHour, layout: layout), barsWidth)
+    }
+
+    @MainActor
+    func testBarsRow1FallbackForZeroUsageAndMinBarWidth() {
+        let layout = LayoutConfig(labelFontSize: 10, valueFontSize: 11, countdownFontSize: 9.5, style: "bars")
+        let fonts = StatusItemRenderer.Fonts(layout: layout)
+        let config = MenubarConfig(layout: layout, hiddenColumns: ["OAI", "OR"])
+
+        // CC: 5-hour is 0% used (resetsAt nil), weekly has active reset -> falls back to weekly countdown.
+        // GRK: 0% used and no reset at all -> shows "100%", never "–".
+        // GEM: error -> shows "–" and exposes error string for dropdown hint.
+        let resp = UsageResponse(generatedAt: "2026-10-24T00:00:00Z", providers: [
+            UsageProvider(id: "claude", title: "Claude Code", status: "ok", windows: [
+                UsageWindow(id: "claude-five-hour", label: "5-hour", usedPercent: 0, remainingPercent: 100, resetsAt: nil),
+                UsageWindow(id: "claude-weekly", label: "Weekly", usedPercent: 12, remainingPercent: 88, resetsAt: "2026-10-30T10:00:00Z")
+            ]),
+            UsageProvider(id: "grok", title: "Grok", status: "ok", windows: [
+                UsageWindow(id: "grok-included-allowance", label: "Free plan usage", usedPercent: 0, remainingPercent: 100, resetsAt: nil)
+            ]),
+            UsageProvider(id: "gemini", title: "Google Gemini", status: "error", error: "quota unreachable", windows: [])
+        ])
+        let usage = UsageMapper.map(response: resp, now: detailNow, config: config)
+
+        let ccRow = StatusItemRenderer.barsRow1(item: usage.items[0], fiveHour: usage.fiveHourItems[0], fonts: fonts).string
+        XCTAssertEqual(ccRow, "CC 6d 10h", "unused 5-hour window falls back to weekly countdown instead of en dash")
+
+        let grkRow = StatusItemRenderer.barsRow1(item: usage.items[1], fiveHour: usage.fiveHourItems[1], fonts: fonts).string
+        XCTAssertEqual(grkRow, "GRK 100%", "healthy zero-usage provider with no timer shows remaining percent instead of en dash")
+
+        let gemRow = StatusItemRenderer.barsRow1(item: usage.items[2], fiveHour: usage.fiveHourItems[2], fonts: fonts).string
+        XCTAssertEqual(gemRow, "GEM \u{2013}", "errored provider shows en dash")
+        XCTAssertEqual(usage.items[2].error, "quota unreachable")
+
+        // Dropdown rows for healthy zero-usage windows show "ready", never "·   –".
+        XCTAssertEqual(UsageMapper.formatFiveHourRow(item: usage.fiveHourItems[0]!), "    5-hour\t100% left\t·   ready")
+        XCTAssertEqual(UsageMapper.formatMenuRow(item: usage.items[1]), "Grok\t100% left\t·   ready")
+        XCTAssertEqual(UsageMapper.formatMenuRow(item: usage.items[2]), "Google Gemini\t\u{2013}\t·   \u{2013}")
+
+        // Even an errored column with a short en dash keeps at least the "0h 0m" bar width floor.
+        let gemW = StatusItemRenderer.columnWidth(for: usage.items[2], fiveHour: nil, layout: layout)
+        let dashOnlyW = StatusItemRenderer.barsRow1(item: usage.items[2], fiveHour: nil, fonts: fonts).size().width
+        XCTAssertGreaterThan(gemW, dashOnlyW)
     }
 }

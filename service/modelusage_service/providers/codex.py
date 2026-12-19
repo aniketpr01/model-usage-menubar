@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import threading
 from datetime import datetime
 from typing import Any
@@ -21,12 +22,25 @@ from modelusage_service.core import (
 from modelusage_service.providers.base import BaseProvider, ProviderContext, SourceError
 from modelusage_service.rpc import JsonLineProcess, RpcError
 
-CODEX_BIN = "/Applications/ChatGPT.app/Contents/Resources/codex"
+CODEX_BIN = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
+LEGACY_CODEX_BIN = "/Applications/ChatGPT.app/Contents/Resources/codex"
+
+
+def resolve_codex_binary(configured: str | None = None) -> str:
+    """Find the Codex app-server executable, honoring an explicit override."""
+    if configured:
+        return os.path.expanduser(configured)
+
+    for candidate in (CODEX_BIN, LEGACY_CODEX_BIN):
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+
+    return shutil.which("codex") or CODEX_BIN
 
 
 class CodexAppServer:
-    def __init__(self, binary: str = CODEX_BIN, process: JsonLineProcess | None = None):
-        self.binary = binary
+    def __init__(self, binary: str | None = None, process: JsonLineProcess | None = None):
+        self.binary = resolve_codex_binary(binary)
         self._proc = process
         self._owned = process is None
         self._lock = threading.Lock()
@@ -231,8 +245,7 @@ class CodexProvider(BaseProvider):
         if ctx.codex_server is not None:
             return ctx.codex_server
         if self._codex_server is None:
-            binary = self.options.get("codexBin") or CODEX_BIN
-            self._codex_server = CodexAppServer(binary=binary)
+            self._codex_server = CodexAppServer(binary=self.options.get("codexBin"))
         return self._codex_server
 
     def collect(self, ctx: ProviderContext) -> dict[str, Any]:

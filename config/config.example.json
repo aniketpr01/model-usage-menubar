@@ -40,16 +40,6 @@
         "enabled": true
       },
       {
-        "label": "AGC",
-        "provider": "gemini",
-        "window": "agy-claudegpt-weekly",
-        "metric": "remainingPercent",
-        "field": "remainingPercent",
-        "title": "AGY Claude/GPT",
-        "fiveHourWindow": "agy-claudegpt-5h",
-        "enabled": true
-      },
-      {
         "label": "OR",
         "provider": "openrouter",
         "window": "openrouter-account-credits",

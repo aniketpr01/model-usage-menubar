@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
@@ -30,11 +31,13 @@ from modelusage_service.providers.base import (
     ProviderContext,
     SourceError,
     _child_env,
+    _safe_stderr,
 )
 from modelusage_service.rpc import JsonLineProcess, RpcError
 
 GROK_BIN = os.path.expanduser("~/.local/bin/grok")
 GROK_SESSION_LIMIT = 8
+GROK_SESSION_MAX_AGE_SECONDS = 14 * 86400
 GROK_AUTH_OVERRIDES = ("XAI_API_KEY", "GROK_API_KEY")
 
 
@@ -76,8 +79,87 @@ def parse_grok_usage_payload(payload: Any) -> dict[str, Any]:
     }
 
 
+def aggregate_grok_models(recorded: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Sum local session usage per model, largest first. Unknown costs stay unknown."""
+    totals: dict[str, dict[str, Any]] = {}
+    for session in recorded:
+        rows = session.get("models") or []
+        if not rows and session.get("primaryModelId"):
+            rows = [{"model": session["primaryModelId"], "totalTokens": session.get("totalTokens"),
+                     "estimatedCostUsd": session.get("estimatedCostUsd")}]
+        for row in rows:
+            model = row.get("model")
+            if not isinstance(model, str) or not model:
+                continue
+            agg = totals.setdefault(model, {"model": model, "tokens": [], "costs": []})
+            agg["tokens"].append(row.get("totalTokens"))
+            agg["costs"].append(row.get("estimatedCostUsd"))
+    out = []
+    for agg in totals.values():
+        tokens, tokens_partial = sum_known(agg["tokens"])
+        cost, cost_partial = sum_known(agg["costs"])
+        out.append({"model": agg["model"], "totalTokens": tokens, "tokensPartial": tokens_partial,
+                    "estimatedCostUsd": cost, "costPartial": cost_partial})
+    out.sort(key=lambda r: r["totalTokens"] or 0, reverse=True)
+    return out
+
+
+def _parse_grok_cli_usage(data: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
+    """Parse modern `grok usage --json` output (Grok CLI 2.x unified binary)."""
+    windows: list[dict[str, Any]] = []
+    plan = data.get("plan")
+    period = data.get("period")
+    used_pct = finite_number(data.get("usedPercent"))
+    resets_at = data.get("resetsAt")
+    payg = data.get("payAsYouGo") if isinstance(data.get("payAsYouGo"), dict) else {}
+    payg_mode = payg.get("mode") if isinstance(payg.get("mode"), str) else None
+    on_demand_enabled = None if payg_mode is None else (payg_mode.lower() not in {"disabled", "off", "none"})
+
+    metrics: dict[str, Any] = {
+        "subscriptionTier": plan,
+        "onDemandEnabled": on_demand_enabled,
+        "payAsYouGoMode": payg_mode,
+        "currentPeriodType": period,
+        "currentPeriodEnd": resets_at,
+    }
+    notes = [
+        "Grok billing is account-wide and shared across Grok products.",
+        "Usage percent and reset timestamp come from `grok usage --json`.",
+    ]
+    if data.get("partialFailure"):
+        notes.append(f"Grok reported a partial failure: {data.get('partialFailure')}")
+
+    if period and "WEEK" in str(period).upper():
+        label = "Weekly included usage"
+    elif period and "MONTH" in str(period).upper():
+        label = "Monthly included usage"
+    elif isinstance(plan, str) and plan:
+        label = f"{plan} plan usage"
+    else:
+        label = "Included usage"
+
+    if used_pct is not None or resets_at is not None:
+        windows.append(
+            window(
+                id="grok-included-allowance",
+                label=label,
+                kind="plan_allowance",
+                unit="percent",
+                used_percent=used_pct,
+                remaining_percent=remaining_from_used_percent(used_pct),
+                resets_at=resets_at,
+                notes="Shared Grok account allowance from `grok usage --json`. Reset timestamp is UTC.",
+                evidence=f"grok usage --json plan={plan} period={period}",
+                now=now,
+            )
+        )
+    return {"windows": windows, "metrics": metrics, "notes": notes}
+
+
 def parse_grok_billing(payload: Any, now: datetime | None = None) -> dict[str, Any]:
     data = payload if isinstance(payload, dict) else {}
+    if not isinstance(data.get("config"), dict) and any(k in data for k in ("usedPercent", "plan", "payAsYouGo")):
+        return _parse_grok_cli_usage(data, now=now)
     cfg = data.get("config") if isinstance(data.get("config"), dict) else {}
     windows: list[dict[str, Any]] = []
     metrics: dict[str, Any] = {
@@ -195,12 +277,47 @@ def parse_grok_billing(payload: Any, now: datetime | None = None) -> dict[str, A
 
 class GrokProvider(BaseProvider):
     id = "grok"
-    title = "Grok 4.6"
+    title = "Grok"
 
-    def _grok_billing(self) -> tuple[Any, Any]:
-        env = _child_env(GROK_AUTH_OVERRIDES)
+    def _grok_bin(self) -> str:
         grok_bin = os.path.expanduser(self.options.get("grokBin") or GROK_BIN)
-        grok = grok_bin if Path(grok_bin).exists() else "grok"
+        return grok_bin if Path(grok_bin).exists() else "grok"
+
+    def _grok_cli_usage(self) -> tuple[dict[str, Any] | None, str | None, bool]:
+        """Call `grok usage --json`. Returns (payload, error_message, unsupported_flag)."""
+        env = _child_env(GROK_AUTH_OVERRIDES)
+        grok = self._grok_bin()
+        argv = [grok, "usage", "--json"]
+        kwargs = {"capture_output": True, "text": True, "timeout": 25, "env": env}
+        try:
+            try:
+                proc = subprocess.run(argv, **kwargs)
+            except subprocess.TimeoutExpired:
+                proc = subprocess.run(argv, **kwargs)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return None, f"grok usage --json failed: {type(exc).__name__}", False
+        if proc.returncode != 0:
+            err = _safe_stderr(proc.stderr or proc.stdout)
+            lower = err.lower()
+            unsupported = any(
+                hint in lower
+                for hint in ("unexpected argument", "unrecognized", "unknown option", "found argument '--json'")
+            )
+            return None, err or f"grok usage exited {proc.returncode}", unsupported
+        try:
+            payload = json.loads(proc.stdout)
+        except json.JSONDecodeError:
+            return None, "grok usage returned invalid JSON", False
+        if not isinstance(payload, dict):
+            return None, "grok usage returned non-object JSON", False
+        status = payload.get("status")
+        if status is not None and str(status).lower() != "ok" and finite_number(payload.get("usedPercent")) is None:
+            return None, f"grok usage status={status}", False
+        return payload, None, False
+
+    def _grok_billing_acp(self) -> tuple[Any, Any]:
+        env = _child_env(GROK_AUTH_OVERRIDES)
+        grok = self._grok_bin()
         proc = JsonLineProcess([grok, "agent", "--no-leader", "stdio"], env=env, jsonrpc=True)
         try:
             proc.start()
@@ -225,9 +342,17 @@ class GrokProvider(BaseProvider):
         finally:
             proc.close()
 
+    def _grok_billing(self) -> tuple[Any, Any]:
+        payload, cli_err, unsupported = self._grok_cli_usage()
+        if payload is not None:
+            return payload, None
+        if unsupported:
+            return self._grok_billing_acp()
+        raise SourceError(cli_err or "grok usage failed", retryable=True)
+
     def collect(self, ctx: ProviderContext) -> dict[str, Any]:
         now = ctx.now
-        source = "Official grok agent stdio ACP _x.ai/billing after cached_token; plus bounded grok usage session files"
+        source = "Official `grok usage --json` (ACP _x.ai/billing fallback); plus recent local session files"
         notes: list[str] = []
         billing_part: dict[str, Any] = {
             "status": "unavailable",
@@ -259,20 +384,24 @@ class GrokProvider(BaseProvider):
 
         billing_part = ctx.part_or_stale("grok", "billing", billing_part)
 
-        # Bounded local session scan — never sum missing costs as zero.
+        # Bounded local session scan — skip stale legacy sessions older than 14 days.
         sessions_root = ctx.home / ".grok" / "sessions"
+        cutoff_ts = now.timestamp() - GROK_SESSION_MAX_AGE_SECONDS
         session_dirs: list[tuple[float, str]] = []
+        recent_session_dirs: list[tuple[float, str]] = []
         if sessions_root.is_dir():
             for group in sessions_root.iterdir():
                 if not group.is_dir():
                     continue
                 for sid_dir in group.iterdir():
                     if sid_dir.is_dir():
-                        session_dirs.append((sid_dir.stat().st_mtime, sid_dir.name))
-        session_dirs.sort(reverse=True)
-        selected = session_dirs[:GROK_SESSION_LIMIT]
-        grok_bin = os.path.expanduser(self.options.get("grokBin") or GROK_BIN)
-        grok = grok_bin if Path(grok_bin).exists() else "grok"
+                        mtime = sid_dir.stat().st_mtime
+                        session_dirs.append((mtime, sid_dir.name))
+                        if mtime >= cutoff_ts:
+                            recent_session_dirs.append((mtime, sid_dir.name))
+        recent_session_dirs.sort(reverse=True)
+        selected = recent_session_dirs[:GROK_SESSION_LIMIT]
+        grok = self._grok_bin()
 
         def one_usage(session_id: str):
             try:
@@ -331,17 +460,29 @@ class GrokProvider(BaseProvider):
             "sourceTimestamp": isoformat(now),
         }
         if recorded:
-            local_part["windows"].append(
-                window(
-                    id="grok-local-tokens",
-                    label="Local recorded tokens",
+            local_window = window(
+                id="grok-local-tokens",
+                label=f"This Mac · last {len(selected)} CLI sessions",
+                kind="local_partial",
+                unit="tokens",
+                used=token_sum,
+                notes="Sum of finite grok usage session totals only. Missing session costs/tokens stay unknown, not zero.",
+                now=now,
+            )
+            local_window["estimatedCostUsd"] = cost_sum
+            local_part["windows"].append(local_window)
+            for row in aggregate_grok_models(recorded):
+                model_window = window(
+                    id="grok-local-model-" + re.sub(r"[^a-z0-9.]+", "-", row["model"].lower()).strip("-"),
+                    label=row["model"],
                     kind="local_partial",
                     unit="tokens",
-                    used=token_sum,
-                    notes="Sum of finite grok usage session totals only. Missing session costs/tokens stay unknown, not zero.",
+                    used=row["totalTokens"],
+                    notes="Local grok CLI sessions on this Mac for this model; not the account allowance.",
                     now=now,
                 )
-            )
+                model_window["estimatedCostUsd"] = row["estimatedCostUsd"]
+                local_part["windows"].append(model_window)
             for row in recorded:
                 if row.get("primaryModelId"):
                     local_part["models"].append(
@@ -364,7 +505,7 @@ class GrokProvider(BaseProvider):
 
         return provider_card(
             id="grok",
-            title="Grok 4.6",
+            title="Grok",
             status=status,
             primary_status=primary,
             scope="grok_account_shared_allowance",

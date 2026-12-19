@@ -6,12 +6,12 @@ import getpass
 import json
 import re
 import subprocess
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-from modelusage_service.core import finite_number, provider_card, window
-from modelusage_service.providers.base import BaseProvider, ProviderContext
+from modelusage_service.core import finite_number, isoformat, provider_card, window
+from modelusage_service.providers.base import BaseProvider, ProviderContext, SourceError
 
 CLAUDE_USAGE = "https://api.anthropic.com/api/oauth/usage"
 LIMITS = (
@@ -59,7 +59,7 @@ def read_claude_oauth(home: Path) -> dict[str, Any]:
     oauth = data.get("claudeAiOauth") if isinstance(data, dict) else None
     if not isinstance(oauth, dict) or not isinstance(oauth.get("accessToken"), str) or not oauth["accessToken"]:
         raise RuntimeError("Claude Code subscription OAuth is unavailable; API keys are not used for this card.")
-    return {k: oauth.get(k) for k in ("accessToken", "subscriptionType", "rateLimitTier")}
+    return {k: oauth.get(k) for k in ("accessToken", "subscriptionType", "rateLimitTier", "expiresAt")}
 
 
 def _usd_money(value: Any) -> float | None:
@@ -96,6 +96,33 @@ def parse_claude_usage(payload: Any, now: datetime) -> dict[str, Any]:
                 resets_at=row.get("resets_at"),
                 evidence=f'Claude OAuth usage: {key if field == "utilization" else "limits." + str(kind)}',
                 notes="Shared Claude account allowance; absolute token limits are not reported.",
+                now=now,
+            )
+        )
+    # Per-model (or per-surface) weekly caps, e.g. Fable, arrive only in `limits`.
+    for row in structured:
+        if not isinstance(row, dict) or row.get("kind") != "weekly_scoped":
+            continue
+        scope = row.get("scope") if isinstance(row.get("scope"), dict) else {}
+        names = [
+            part.get("display_name")
+            for part in (scope.get("model"), scope.get("surface"))
+            if isinstance(part, dict) and isinstance(part.get("display_name"), str) and part.get("display_name")
+        ]
+        if not names:
+            continue
+        name = " ".join(names)
+        slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+        windows.append(
+            window(
+                id=f"claude-weekly-scoped-{slug}",
+                label=f"{name} weekly",
+                kind="plan_allowance",
+                unit="percent",
+                used_percent=finite_number(row.get("percent")),
+                resets_at=row.get("resets_at"),
+                evidence=f"Claude OAuth usage: limits.weekly_scoped {name}",
+                notes="Separate weekly cap for this model; it also counts toward the all-models weekly limit.",
                 now=now,
             )
         )
@@ -151,6 +178,10 @@ def parse_claude_usage(payload: Any, now: datetime) -> dict[str, Any]:
 
 def collect_claude(home: Path, fetch: Callable[..., Any], now: datetime) -> dict[str, Any]:
     oauth = read_claude_oauth(home)
+    expires_ms = finite_number(oauth.get("expiresAt"))
+    if expires_ms is not None and now.timestamp() * 1000 >= expires_ms:
+        expired_at = isoformat(datetime.fromtimestamp(expires_ms / 1000, timezone.utc))
+        raise RuntimeError(f"Claude login token expired at {expired_at}; run `claude` once to refresh it.")
     payload = fetch(
         CLAUDE_USAGE,
         headers={
@@ -200,4 +231,10 @@ class ClaudeProvider(BaseProvider):
     title = "Claude Code"
 
     def collect(self, ctx: ProviderContext) -> dict[str, Any]:
-        return collect_claude(ctx.home, ctx.fetch, ctx.now)
+        if ctx.backed_off("claude"):
+            raise SourceError(f"Backoff after: {ctx.last_error.get('claude')}", retryable=True)
+        try:
+            return collect_claude(ctx.home, ctx.fetch, ctx.now)
+        except SourceError as exc:
+            ctx.mark_backoff("claude", exc)
+            raise

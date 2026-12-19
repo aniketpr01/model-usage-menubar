@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import abc
 import json
+import math
 import os
 import re
 import socket
@@ -24,9 +25,19 @@ BACKOFF_SECONDS = 60
 
 
 class SourceError(Exception):
-    def __init__(self, message: str, retryable: bool = False):
+    def __init__(self, message: str, retryable: bool = False, retry_after: float | None = None):
         super().__init__(message)
         self.retryable = retryable
+        self.retry_after = retry_after
+
+
+def _retry_after_seconds(headers: Any) -> float | None:
+    """Delta-seconds Retry-After value; HTTP-date and malformed values are ignored."""
+    try:
+        seconds = float(headers.get("Retry-After"))
+    except (AttributeError, TypeError, ValueError):
+        return None
+    return seconds if math.isfinite(seconds) and seconds > 0 else None
 
 
 def _http_json(
@@ -57,7 +68,11 @@ def _http_json(
             return json.loads(raw.decode("utf-8"))
     except urllib.error.HTTPError as exc:
         retryable = exc.code in (429, 500, 502, 503, 504)
-        raise SourceError(f"HTTP {exc.code} from {url.split('?', 1)[0]}", retryable=retryable) from exc
+        raise SourceError(
+            f"HTTP {exc.code} from {url.split('?', 1)[0]}",
+            retryable=retryable,
+            retry_after=_retry_after_seconds(exc.headers),
+        ) from exc
     except (urllib.error.URLError, TimeoutError, socket.timeout, json.JSONDecodeError) as exc:
         raise SourceError(f"{type(exc).__name__} contacting {url.split('?', 1)[0]}", retryable=True) from exc
 

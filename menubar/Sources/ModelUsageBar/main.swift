@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var isRefreshing: Bool = false
     private var pollTimer: Timer?
     private var appearanceObservation: NSKeyValueObservation?
+    private var lastAppearanceName: NSAppearance.Name?
+    private var isMenuOpen: Bool = false
 
     private var getURL: URL {
         let base = currentConfig.endpoint.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
@@ -43,10 +45,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // reload immediately re-renders the UI.
         reloadConfiguration()
 
-        // Re-render when the menu bar's own appearance changes
+        // Re-render when the menu bar's own appearance changes. Setting
+        // button.image re-posts this KVO even when the appearance is unchanged,
+        // so only react to a real change or updateUI() loops forever.
         appearanceObservation = statusItem?.button?.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in
             Task { @MainActor in
-                self?.updateUI()
+                self?.appearanceMayHaveChanged()
             }
         }
 
@@ -68,7 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor in
-                self?.updateUI()
+                self?.appearanceMayHaveChanged()
             }
         }
 
@@ -118,7 +122,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: - NSMenuDelegate
 
     func menuWillOpen(_ menu: NSMenu) {
+        isMenuOpen = true
         rebuildMenu()
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        isMenuOpen = false
     }
 
     // MARK: - Networking
@@ -205,9 +214,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - UI Updates
 
+    private func appearanceMayHaveChanged() {
+        guard let name = statusItem?.button?.effectiveAppearance.name,
+              name != lastAppearanceName else { return }
+        updateUI()
+    }
+
     private func updateUI() {
         if let button = statusItem?.button {
             let app = button.effectiveAppearance
+            lastAppearanceName = app.name
             let image = StatusItemRenderer.renderImage(
                 for: currentUsageData,
                 appearance: app,
@@ -217,7 +233,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             button.imagePosition = .imageOnly
         }
 
-        rebuildMenu()
+        // The menu is rebuilt in menuWillOpen; only refresh it here while visible.
+        if isMenuOpen {
+            rebuildMenu()
+        }
     }
 
     private func rebuildMenu() {
@@ -236,6 +255,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let rowFont = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular)
         let allTitles = currentUsageData.items.map(\.displayTitle)
             + currentUsageData.fiveHourItems.compactMap { $0?.displayTitle }.map { "    \($0)" }
+            + currentUsageData.detailItems.flatMap { $0 }.map { "    \($0.displayTitle)" }
             + currentUsageData.extraItems.map(\.displayTitle)
         let titleWidth = allTitles
             .map { ($0 as NSString).size(withAttributes: [.font: rowFont]).width }
@@ -254,14 +274,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Main provider columns
         for (index, item) in currentUsageData.items.enumerated() {
             let title = UsageMapper.formatMenuRow(item: item)
-            let menuItem = NSMenuItem()
-            menuItem.title = title
-            menuItem.attributedTitle = NSAttributedString(
+            let attributed = NSMutableAttributedString(
                 string: title,
                 attributes: [.font: rowFont, .paragraphStyle: rowStyle]
             )
+            if item.percentInt != nil {
+                let valueRange = (title as NSString).range(of: "\(item.displayValue) left")
+                if valueRange.location != NSNotFound {
+                    attributed.addAttribute(.foregroundColor, value: item.remainingColor.nsColor(), range: valueRange)
+                }
+            }
+            let menuItem = NSMenuItem()
+            menuItem.title = title
+            menuItem.attributedTitle = attributed
             menuItem.isEnabled = false
             menu.addItem(menuItem)
+
+            if let err = item.error, !err.isEmpty,
+               item.isStale || item.status.lowercased() == "error" || item.status.lowercased() == "unavailable" {
+                let shortErr = err.count > 72 ? String(err.prefix(71)) + "…" : err
+                let hintItem = NSMenuItem()
+                hintItem.title = "    \(shortErr)"
+                hintItem.attributedTitle = NSAttributedString(
+                    string: "    \(shortErr)",
+                    attributes: [
+                        .font: NSFont.systemFont(ofSize: 11, weight: .regular),
+                        .foregroundColor: NSColor.secondaryLabelColor
+                    ]
+                )
+                hintItem.isEnabled = false
+                menu.addItem(hintItem)
+            }
 
             if index < currentUsageData.fiveHourItems.count,
                let fiveHour = currentUsageData.fiveHourItems[index] {
@@ -279,6 +322,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 subrow.attributedTitle = attributed
                 subrow.isEnabled = false
                 menu.addItem(subrow)
+            }
+
+            if index < currentUsageData.detailItems.count {
+                for detail in currentUsageData.detailItems[index] {
+                    let detailTitle = UsageMapper.formatFiveHourRow(item: detail)
+                    let attributed = NSMutableAttributedString(
+                        string: detailTitle,
+                        attributes: [.font: rowFont, .paragraphStyle: rowStyle]
+                    )
+                    if detail.percentInt != nil {
+                        let valueRange = (detailTitle as NSString).range(of: "\(detail.displayValue) left")
+                        if valueRange.location != NSNotFound {
+                            attributed.addAttribute(.foregroundColor, value: detail.remainingColor.nsColor(), range: valueRange)
+                        }
+                    }
+                    let detailRow = NSMenuItem()
+                    detailRow.title = detailTitle
+                    detailRow.attributedTitle = attributed
+                    detailRow.isEnabled = false
+                    menu.addItem(detailRow)
+                }
             }
         }
 

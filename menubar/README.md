@@ -1,6 +1,6 @@
 # ModelUsageBar
 
-A native macOS menu-bar app (AppKit, Swift, no third-party dependencies, no Xcode project). It shows the configured columns (default: `OAI`, `CC`, `GRK`, `GEM`, `AGC`, `OR`) from the local service at `http://127.0.0.1:17321/api/usage`. See [../docs/MENUBAR.md](../docs/MENUBAR.md) for behaviour and [../docs/CONFIGURATION.md](../docs/CONFIGURATION.md) for the `menubar` config section.
+A native macOS menu-bar app (AppKit, Swift, no third-party dependencies, no Xcode project). It shows the configured columns (default: `OAI`, `CC`, `GRK`, `GEM`, `OR`) from the local service at `http://127.0.0.1:17321/api/usage`. See [../docs/MENUBAR.md](../docs/MENUBAR.md) for behaviour and [../docs/CONFIGURATION.md](../docs/CONFIGURATION.md) for the `menubar` config section.
 
 ## Requirements
 - macOS 14.0+

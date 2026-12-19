@@ -155,6 +155,23 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(parsed["metrics"]["recordedBillableUsd"], 0)
         self.assertEqual(parsed["models"][0]["model"], "deepseek/deepseek-v4-flash-0731")
 
+    def test_grok_local_usage_aggregates_per_model(self):
+        from modelusage_service.providers.grok import aggregate_grok_models
+
+        recorded = [
+            {"models": [{"model": "grok-4.7-build", "totalTokens": 100, "estimatedCostUsd": 0.5},
+                        {"model": "grok-4.7-fast", "totalTokens": 30, "estimatedCostUsd": None}]},
+            {"models": [{"model": "grok-4.7-build", "totalTokens": 50, "estimatedCostUsd": 0.25}]},
+            {"models": [], "primaryModelId": "grok-4.7-fast", "totalTokens": 20, "estimatedCostUsd": 0.1},
+        ]
+        rows = aggregate_grok_models(recorded)
+        self.assertEqual([r["model"] for r in rows], ["grok-4.7-build", "grok-4.7-fast"])
+        self.assertEqual(rows[0]["totalTokens"], 150)
+        self.assertEqual(rows[0]["estimatedCostUsd"], 0.75)
+        self.assertFalse(rows[0]["costPartial"])
+        self.assertEqual(rows[1]["totalTokens"], 50)
+        self.assertTrue(rows[1]["costPartial"], "an unknown session cost must mark the sum partial")
+
     def test_grok_usage_nulls_and_ticks(self):
         payload = {
             "sessionId": "abc",
@@ -271,6 +288,40 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(monthly["total"], 2000)
         absent = parse_grok_billing({"config": {"creditUsagePercent": 5.0}}, now=NOW)
         self.assertFalse(any(w["id"] == "grok-prepaid" for w in absent["windows"]))
+
+    def test_grok_cli_usage_json_shape_including_zero_usage(self):
+        payload = {
+            "status": "ok",
+            "plan": "Free",
+            "period": None,
+            "usedPercent": 53.5,
+            "resetsAt": "2027-01-02T02:31:01Z",
+            "payAsYouGo": {"mode": "disabled"},
+            "partialFailure": None,
+        }
+        parsed = parse_grok_billing(payload, now=NOW)
+        allow = next(w for w in parsed["windows"] if w["id"] == "grok-included-allowance")
+        self.assertEqual(allow["usedPercent"], 53.5)
+        self.assertEqual(allow["remainingPercent"], 46.5)
+        self.assertEqual(allow["resetsAt"], "2027-01-02T02:31:01Z")
+        self.assertEqual(allow["label"], "Free plan usage")
+        self.assertEqual(parsed["metrics"]["subscriptionTier"], "Free")
+        self.assertIs(parsed["metrics"]["onDemandEnabled"], False)
+
+        zero_payload = {
+            "status": "ok",
+            "plan": "SuperGrok",
+            "period": "weekly",
+            "usedPercent": 0,
+            "resetsAt": None,
+            "payAsYouGo": {"mode": "enabled"},
+        }
+        parsed_zero = parse_grok_billing(zero_payload, now=NOW)
+        allow_zero = next(w for w in parsed_zero["windows"] if w["id"] == "grok-included-allowance")
+        self.assertEqual(allow_zero["usedPercent"], 0.0)
+        self.assertEqual(allow_zero["remainingPercent"], 100.0)
+        self.assertEqual(allow_zero["label"], "Weekly included usage")
+        self.assertIs(parsed_zero["metrics"]["onDemandEnabled"], True)
 
     def test_agy_first_party_keeps_38_fraction_not_other_models(self):
         quota = {

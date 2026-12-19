@@ -8,7 +8,7 @@ key_present() { local key="$1" file="$2"; [[ -f "$file" ]] && grep -qE "^[[:spac
 claude_login() { if [[ -f "$HOME/.claude/.credentials.json" ]] || security find-generic-password -s 'Claude Code-credentials' >/dev/null 2>&1; then echo ready; else echo missing; fi; }
 PYTHON="${MODELUSAGE_PYTHON:-python3}"
 echo "ModelUsage doctor"
-echo "codex (ChatGPT app or codex on PATH): $([[ -x /Applications/ChatGPT.app/Contents/Resources/codex ]] && echo ready || present codex)"
+echo "codex (ChatGPT app or codex on PATH): $([[ -x /Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex || -x /Applications/ChatGPT.app/Contents/Resources/codex ]] && echo ready || present codex)"
 echo "claude login: $(claude_login)"
 echo "grok CLI: $(present grok)"
 echo "agy CLI: $(present agy)"
@@ -20,5 +20,5 @@ endpoint=unavailable; for _ in 1 2 3 4 5; do curl -fsS --max-time 3 "http://${HO
 echo "endpoint http://${HOST}:${PORT}: $endpoint"
 PYTHONPATH="$ROOT/service" "$PYTHON" - <<'PY'
 from modelusage_service.config import load_config
-cfg=load_config(); print("columns:", ", ".join(c["label"] for c in cfg["menubar"]["columns"] if c.get("enabled", True)))
+cfg=load_config(); hidden=set(cfg["menubar"].get("hiddenColumns") or []); print("columns:", ", ".join(c["label"] for c in cfg["menubar"]["columns"] if c.get("enabled", True) and c["label"] not in hidden))
 PY

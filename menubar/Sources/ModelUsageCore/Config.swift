@@ -12,6 +12,8 @@ public struct ColumnConfig: Codable, Sendable, Equatable {
     public var enabled: Bool?
     public var order: Int?
     public var fiveHourWindow: String?
+    /// Extra dropdown sub-rows under this column, in order. Missing windows are skipped.
+    public var details: [DetailRowConfig]?
 
     public init(
         label: String,
@@ -22,7 +24,8 @@ public struct ColumnConfig: Codable, Sendable, Equatable {
         title: String? = nil,
         enabled: Bool? = true,
         order: Int? = nil,
-        fiveHourWindow: String? = nil
+        fiveHourWindow: String? = nil,
+        details: [DetailRowConfig]? = nil
     ) {
         self.label = label
         self.provider = provider
@@ -33,6 +36,19 @@ public struct ColumnConfig: Codable, Sendable, Equatable {
         self.enabled = enabled
         self.order = order
         self.fiveHourWindow = fiveHourWindow
+        self.details = details
+    }
+}
+
+public struct DetailRowConfig: Codable, Sendable, Equatable {
+    /// Window id; a trailing `*` matches every window id with that prefix.
+    public var window: String
+    /// Row title; defaults to the window's own label.
+    public var title: String?
+
+    public init(window: String, title: String? = nil) {
+        self.window = window
+        self.title = title
     }
 }
 
@@ -82,6 +98,10 @@ public struct LayoutConfig: Codable, Sendable, Equatable {
     public var labelFontSize: Double = 8.5
     public var valueFontSize: Double = 9.0
     public var countdownFontSize: Double = 8.0
+    /// "text" (two text rows) or "bars" (5-hour text plus 5-hour and weekly bars).
+    public var style: String?
+
+    public var usesBars: Bool { style?.lowercased() == "bars" }
 
     public init(
         gap: Double = 10.0,
@@ -90,7 +110,8 @@ public struct LayoutConfig: Codable, Sendable, Equatable {
         internalPadding: Double = 1.0,
         labelFontSize: Double = 8.5,
         valueFontSize: Double = 9.0,
-        countdownFontSize: Double = 8.0
+        countdownFontSize: Double = 8.0,
+        style: String? = nil
     ) {
         self.gap = gap
         self.paddingX = paddingX
@@ -99,6 +120,7 @@ public struct LayoutConfig: Codable, Sendable, Equatable {
         self.labelFontSize = labelFontSize
         self.valueFontSize = valueFontSize
         self.countdownFontSize = countdownFontSize
+        self.style = style
     }
 
     public static let `default` = LayoutConfig()
@@ -113,15 +135,30 @@ public struct MenubarConfig: Codable, Sendable, Equatable {
     public var columns: [ColumnConfig] = MenubarConfig.defaultColumns
     public var menuExtraWindows: [ExtraWindowConfig] = []
     public var layout: LayoutConfig = LayoutConfig()
+    /// Column labels to hide without restating the whole `columns` array.
+    public var hiddenColumns: [String]?
 
     public static let `default` = MenubarConfig()
 
     public static let defaultColumns: [ColumnConfig] = [
         ColumnConfig(label: "OAI", provider: "codex", window: "codex-primary", metric: "remainingPercent", field: "remaining", title: "OpenAI Codex"),
-        ColumnConfig(label: "CC", provider: "claude", window: "claude-weekly", metric: "remainingPercent", field: "remaining", title: "Claude Code", fiveHourWindow: "claude-five-hour"),
-        ColumnConfig(label: "GRK", provider: "grok", window: "grok-included-allowance", metric: "remainingPercent", field: "remaining", title: "Grok 4.6"),
-        ColumnConfig(label: "GEM", provider: "gemini", window: "agy-gemini-weekly", metric: "remainingPercent", field: "remaining", title: "Google Gemini", fiveHourWindow: "agy-gemini-5h"),
-        ColumnConfig(label: "AGC", provider: "gemini", window: "agy-claudegpt-weekly", metric: "remainingPercent", field: "remaining", title: "AGY Claude/GPT", fiveHourWindow: "agy-claudegpt-5h"),
+        ColumnConfig(label: "CC", provider: "claude", window: "claude-weekly", metric: "remainingPercent", field: "remaining", title: "Claude Code", fiveHourWindow: "claude-five-hour", details: [
+            DetailRowConfig(window: "claude-weekly-scoped-*"),
+            DetailRowConfig(window: "claude-weekly-opus", title: "Opus weekly"),
+            DetailRowConfig(window: "claude-weekly-sonnet", title: "Sonnet weekly"),
+            DetailRowConfig(window: "claude-extra-usage", title: "Extra usage"),
+            DetailRowConfig(window: "claude-extra-balance", title: "Extra balance")
+        ]),
+        ColumnConfig(label: "GRK", provider: "grok", window: "grok-included-allowance", metric: "remainingPercent", field: "remaining", title: "Grok", details: [
+            DetailRowConfig(window: "grok-prepaid", title: "Prepaid credits"),
+            DetailRowConfig(window: "grok-on-demand", title: "On-demand"),
+            DetailRowConfig(window: "grok-local-tokens"),
+            DetailRowConfig(window: "grok-local-model-*")
+        ]),
+        ColumnConfig(label: "GEM", provider: "gemini", window: "agy-gemini-weekly", metric: "remainingPercent", field: "remaining", title: "Google Gemini", fiveHourWindow: "agy-gemini-5h", details: [
+            DetailRowConfig(window: "agy-claudegpt-weekly", title: "Claude/GPT weekly"),
+            DetailRowConfig(window: "agy-claudegpt-5h", title: "Claude/GPT 5-hour")
+        ]),
         ColumnConfig(label: "OR", provider: "openrouter", window: "openrouter-account-credits", metric: "usd", field: "remaining", title: "OpenRouter")
     ]
 
@@ -135,7 +172,8 @@ public struct MenubarConfig: Codable, Sendable, Equatable {
         notifications: NotificationsConfig = NotificationsConfig(),
         columns: [ColumnConfig] = MenubarConfig.defaultColumns,
         menuExtraWindows: [ExtraWindowConfig] = MenubarConfig.defaultExtraWindows,
-        layout: LayoutConfig = LayoutConfig()
+        layout: LayoutConfig = LayoutConfig(),
+        hiddenColumns: [String]? = nil
     ) {
         self.endpoint = endpoint
         self.pollSeconds = pollSeconds
@@ -145,6 +183,7 @@ public struct MenubarConfig: Codable, Sendable, Equatable {
         self.columns = columns
         self.menuExtraWindows = menuExtraWindows
         self.layout = layout
+        self.hiddenColumns = hiddenColumns
     }
 
     public var resolvedTimeZone: TimeZone {
@@ -155,7 +194,8 @@ public struct MenubarConfig: Codable, Sendable, Equatable {
     }
 
     public var activeColumns: [ColumnConfig] {
-        let active = columns.filter { $0.enabled ?? true }
+        let hidden = Set(hiddenColumns ?? [])
+        let active = columns.filter { ($0.enabled ?? true) && !hidden.contains($0.label) }
         if active.contains(where: { $0.order != nil }) {
             return active.sorted { ($0.order ?? 0) < ($1.order ?? 0) }
         }
@@ -213,6 +253,17 @@ public enum ConfigLoader {
                   ["remainingpercent", "usd"].contains(column.metric.lowercased()) else {
                 throw ValidationError(message: "each menubar column needs label, provider, window, and a supported metric")
             }
+        }
+        for column in config.columns {
+            for detail in column.details ?? [] where detail.window.isEmpty || detail.window == "*" {
+                throw ValidationError(message: "each menubar column detail needs a window id or prefix*")
+            }
+        }
+        if let style = config.layout.style, !["text", "bars"].contains(style.lowercased()) {
+            throw ValidationError(message: "menubar.layout.style must be text or bars")
+        }
+        guard !config.activeColumns.isEmpty else {
+            throw ValidationError(message: "menubar.hiddenColumns must leave at least one column")
         }
         for extra in config.menuExtraWindows where extra.provider.isEmpty || extra.window.isEmpty {
             throw ValidationError(message: "each menubar extra window needs provider and window")

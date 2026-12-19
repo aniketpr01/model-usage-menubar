@@ -74,7 +74,28 @@
         "field": "remainingPercent",
         "title": "Claude Code",
         "fiveHourWindow": "claude-five-hour",
-        "enabled": true
+        "enabled": true,
+        "details": [
+          {
+            "window": "claude-weekly-scoped-*"
+          },
+          {
+            "window": "claude-weekly-opus",
+            "title": "Opus weekly"
+          },
+          {
+            "window": "claude-weekly-sonnet",
+            "title": "Sonnet weekly"
+          },
+          {
+            "window": "claude-extra-usage",
+            "title": "Extra usage"
+          },
+          {
+            "window": "claude-extra-balance",
+            "title": "Extra balance"
+          }
+        ]
       },
       {
         "label": "GRK",
@@ -82,8 +103,24 @@
         "window": "grok-included-allowance",
         "metric": "remainingPercent",
         "field": "remainingPercent",
-        "title": "Grok 4.6",
-        "enabled": true
+        "title": "Grok",
+        "enabled": true,
+        "details": [
+          {
+            "window": "grok-prepaid",
+            "title": "Prepaid credits"
+          },
+          {
+            "window": "grok-on-demand",
+            "title": "On-demand"
+          },
+          {
+            "window": "grok-local-tokens"
+          },
+          {
+            "window": "grok-local-model-*"
+          }
+        ]
       },
       {
         "label": "GEM",
@@ -93,17 +130,17 @@
         "field": "remainingPercent",
         "title": "Google Gemini",
         "fiveHourWindow": "agy-gemini-5h",
-        "enabled": true
-      },
-      {
-        "label": "AGC",
-        "provider": "gemini",
-        "window": "agy-claudegpt-weekly",
-        "metric": "remainingPercent",
-        "field": "remainingPercent",
-        "title": "AGY Claude/GPT",
-        "fiveHourWindow": "agy-claudegpt-5h",
-        "enabled": true
+        "enabled": true,
+        "details": [
+          {
+            "window": "agy-claudegpt-weekly",
+            "title": "Claude/GPT weekly"
+          },
+          {
+            "window": "agy-claudegpt-5h",
+            "title": "Claude/GPT 5-hour"
+          }
+        ]
       },
       {
         "label": "OR",

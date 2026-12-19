@@ -82,8 +82,8 @@ _LOADING_CARDS: list[tuple[str, str, str, str]] = [
     ("openrouter", "DeepSeek V4.1 Flash (OpenRouter)", "OpenRouter account and key", "OpenRouter credits/key"),
     ("omniroute", "DeepSeek / OmniRoute local logs", "Local OmniRoute logs (partial)", "OmniRoute local API"),
     ("zai", "GLM 5.3 Flash (Z.ai Coding Plan)", "Z.ai Coding Plan", "Z.ai quota/limit"),
-    ("grok", "Grok 4.6", "Grok account (shared allowance)", "grok ACP billing"),
-    ("gemini", "Gemini 3.8 Flash (agy / Antigravity)", "agy / Antigravity account", "Antigravity localhost LanguageServer quota"),
+    ("grok", "Grok", "Grok account (shared allowance)", "grok usage --json"),
+    ("gemini", "Google Gemini (agy / Antigravity)", "agy / Antigravity account", "Antigravity localhost LanguageServer or agy CLI quota"),
 ]
 
 
@@ -201,7 +201,7 @@ class Collector:
 
     def _mark_backoff(self, name: str, exc: SourceError) -> None:
         if exc.retryable:
-            self._backoff_until[name] = time.monotonic() + BACKOFF_SECONDS
+            self._backoff_until[name] = time.monotonic() + max(BACKOFF_SECONDS, exc.retry_after or 0)
         self._last_error[name] = str(exc)
 
     def _retain(self, card: dict[str, Any]) -> dict[str, Any]:

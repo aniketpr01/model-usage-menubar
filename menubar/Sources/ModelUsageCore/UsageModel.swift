@@ -40,6 +40,7 @@ public struct UsageProvider: Decodable, Sendable {
     public let title: String
     public let status: String
     public let stale: Bool?
+    public let error: String?
     public let windows: [UsageWindow]
 
     public init(
@@ -47,12 +48,14 @@ public struct UsageProvider: Decodable, Sendable {
         title: String,
         status: String,
         stale: Bool? = nil,
+        error: String? = nil,
         windows: [UsageWindow] = []
     ) {
         self.id = id
         self.title = title
         self.status = status
         self.stale = stale
+        self.error = error
         self.windows = windows
     }
 
@@ -64,11 +67,12 @@ public struct UsageProvider: Decodable, Sendable {
         title = (try? c.decodeIfPresent(String.self, forKey: .title)) ?? ""
         status = (try? c.decodeIfPresent(String.self, forKey: .status)) ?? "unknown"
         stale = try? c.decodeIfPresent(Bool.self, forKey: .stale)
+        error = try? c.decodeIfPresent(String.self, forKey: .error)
         windows = (try? c.decodeIfPresent([UsageWindow].self, forKey: .windows)) ?? []
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, status, stale, windows
+        case id, title, status, stale, error, windows
     }
 }
 
@@ -81,6 +85,8 @@ public struct UsageWindow: Decodable, Sendable {
     public let used: Double?
     public let total: Double?
     public let remaining: Double?
+    public let unit: String?
+    public let estimatedCostUsd: Double?
 
     public init(
         id: String,
@@ -90,7 +96,9 @@ public struct UsageWindow: Decodable, Sendable {
         resetsAt: String? = nil,
         used: Double? = nil,
         total: Double? = nil,
-        remaining: Double? = nil
+        remaining: Double? = nil,
+        unit: String? = nil,
+        estimatedCostUsd: Double? = nil
     ) {
         self.id = id
         self.label = label
@@ -100,6 +108,8 @@ public struct UsageWindow: Decodable, Sendable {
         self.used = used
         self.total = total
         self.remaining = remaining
+        self.unit = unit
+        self.estimatedCostUsd = estimatedCostUsd
     }
 
     public init(from decoder: Decoder) throws {
@@ -112,10 +122,12 @@ public struct UsageWindow: Decodable, Sendable {
         used = try? c.decodeIfPresent(Double.self, forKey: .used)
         total = try? c.decodeIfPresent(Double.self, forKey: .total)
         remaining = try? c.decodeIfPresent(Double.self, forKey: .remaining)
+        unit = try? c.decodeIfPresent(String.self, forKey: .unit)
+        estimatedCostUsd = try? c.decodeIfPresent(Double.self, forKey: .estimatedCostUsd)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, label, usedPercent, remainingPercent, resetsAt, used, total, remaining
+        case id, label, usedPercent, remainingPercent, resetsAt, used, total, remaining, unit, estimatedCostUsd
     }
 }
 
@@ -153,9 +165,8 @@ public struct ProviderSlot: Sendable, Equatable {
     public static let allSlots: [ProviderSlot] = [
         ProviderSlot(label: "OAI", providerId: "codex", windowId: "codex-primary", defaultTitle: "OpenAI Codex"),
         ProviderSlot(label: "CC", providerId: "claude", windowId: "claude-weekly", defaultTitle: "Claude Code"),
-        ProviderSlot(label: "GRK", providerId: "grok", windowId: "grok-included-allowance", defaultTitle: "Grok 4.6"),
+        ProviderSlot(label: "GRK", providerId: "grok", windowId: "grok-included-allowance", defaultTitle: "Grok"),
         ProviderSlot(label: "GEM", providerId: "gemini", windowId: "agy-gemini-weekly", defaultTitle: "Google Gemini"),
-        ProviderSlot(label: "AGC", providerId: "gemini", windowId: "agy-claudegpt-weekly", defaultTitle: "AGY Claude/GPT"),
         ProviderSlot(label: "OR", providerId: "openrouter", windowId: "openrouter-account-credits", defaultTitle: "OpenRouter", isCredits: true)
     ]
 }
@@ -209,6 +220,7 @@ public struct ProviderUsageItem: Sendable, Equatable {
     public let displayTitle: String
     public let status: String
     public let isStale: Bool
+    public let error: String?
     public let remainingCredits: Double?
     public let usedCredits: Double?
     public let totalCredits: Double?
@@ -234,6 +246,7 @@ public struct ProviderUsageItem: Sendable, Equatable {
         displayTitle: String,
         status: String,
         isStale: Bool = false,
+        error: String? = nil,
         remainingCredits: Double? = nil,
         usedCredits: Double? = nil,
         totalCredits: Double? = nil
@@ -249,6 +262,7 @@ public struct ProviderUsageItem: Sendable, Equatable {
         self.displayTitle = displayTitle
         self.status = status
         self.isStale = isStale
+        self.error = error
         self.remainingCredits = remainingCredits
         self.usedCredits = usedCredits
         self.totalCredits = totalCredits
@@ -265,6 +279,8 @@ public struct ExtraWindowUsageItem: Sendable, Equatable {
     public let resetFormatted: String?
     public let status: String
     public let remainingColor: RemainingColor
+    /// Ready-made value for non-percent rows (USD, tokens), e.g. "$1.25 used".
+    public let valueText: String?
 
     public init(
         providerId: String,
@@ -275,7 +291,8 @@ public struct ExtraWindowUsageItem: Sendable, Equatable {
         countdown: String?,
         resetFormatted: String?,
         status: String = "ok",
-        remainingColor: RemainingColor = .neutral
+        remainingColor: RemainingColor = .neutral,
+        valueText: String? = nil
     ) {
         self.providerId = providerId
         self.windowId = windowId
@@ -286,6 +303,7 @@ public struct ExtraWindowUsageItem: Sendable, Equatable {
         self.resetFormatted = resetFormatted
         self.status = status
         self.remainingColor = remainingColor
+        self.valueText = valueText
     }
 }
 
@@ -298,6 +316,8 @@ public struct UsageData: Sendable, Equatable {
     public let extraItems: [ExtraWindowUsageItem]
     /// One optional, config-driven 5-hour sub-row per main item, in matching order.
     public let fiveHourItems: [ExtraWindowUsageItem?]
+    /// Config-driven dropdown sub-rows per main item, in matching order.
+    public let detailItems: [[ExtraWindowUsageItem]]
     public let configError: String?
 
     public init(
@@ -308,6 +328,7 @@ public struct UsageData: Sendable, Equatable {
         items: [ProviderUsageItem],
         extraItems: [ExtraWindowUsageItem] = [],
         fiveHourItems: [ExtraWindowUsageItem?] = [],
+        detailItems: [[ExtraWindowUsageItem]] = [],
         configError: String? = nil
     ) {
         self.generatedAt = generatedAt
@@ -317,6 +338,7 @@ public struct UsageData: Sendable, Equatable {
         self.items = items
         self.extraItems = extraItems
         self.fiveHourItems = fiveHourItems
+        self.detailItems = detailItems
         self.configError = configError
     }
 
@@ -372,6 +394,7 @@ public struct UsageData: Sendable, Equatable {
                 items: last.items,
                 extraItems: last.extraItems,
                 fiveHourItems: last.fiveHourItems,
+                detailItems: last.detailItems,
                 configError: last.configError
             )
         }
@@ -473,6 +496,7 @@ public enum UsageMapper {
                     displayTitle: title,
                     status: provider?.status ?? "unknown",
                     isStale: isProviderStale,
+                    error: provider?.error,
                     remainingCredits: remaining,
                     usedCredits: isUsable && window != nil ? window?.used
                         : (status == "loading" ? prevItem?.usedCredits : nil),
@@ -533,7 +557,8 @@ public enum UsageMapper {
                     resetFormattedIST: resetFormatted,
                     displayTitle: title,
                     status: provider?.status ?? "unknown",
-                    isStale: isProviderStale
+                    isStale: isProviderStale,
+                    error: provider?.error
                 ))
             }
         }
@@ -560,6 +585,36 @@ public enum UsageMapper {
             fiveHourItems.append(window.flatMap {
                 mapExtraWindow(provider: provider, window: $0, title: "5-hour", now: now, config: config)
             })
+        }
+
+        var detailItems: [[ExtraWindowUsageItem]] = []
+        for (index, slot) in slots.enumerated() {
+            let provider = response.providers.first { $0.id == slot.providerId }
+            let status = provider?.status.lowercased() ?? "unknown"
+            let details = index < columnsByIndex.count ? (columnsByIndex[index].details ?? []) : []
+            guard let provider, ["ok", "stale", "loading"].contains(status) else {
+                detailItems.append([])
+                continue
+            }
+            var rows: [ExtraWindowUsageItem] = []
+            var seen = Set<String>()
+            for detail in details {
+                let matches: [UsageWindow]
+                if detail.window.hasSuffix("*") {
+                    let prefix = String(detail.window.dropLast())
+                    matches = provider.windows.filter { $0.id.hasPrefix(prefix) }
+                } else {
+                    matches = provider.windows.filter { $0.id == detail.window }
+                }
+                for window in matches where !seen.contains(window.id) {
+                    seen.insert(window.id)
+                    let title = nonEmpty(detail.title) ?? nonEmpty(window.label) ?? window.id
+                    if let row = mapDetailWindow(provider: provider, window: window, title: title, now: now, config: config) {
+                        rows.append(row)
+                    }
+                }
+            }
+            detailItems.append(rows)
         }
 
         // Arbitrary, standalone dropdown rows remain supported.
@@ -622,8 +677,64 @@ public enum UsageMapper {
             items: items,
             extraItems: extraItems,
             fiveHourItems: fiveHourItems,
+            detailItems: detailItems,
             configError: lastKnown?.configError
         )
+    }
+
+    /// Percent windows reuse the 5-hour row format; USD and token windows get a value text.
+    private static func mapDetailWindow(
+        provider: UsageProvider,
+        window: UsageWindow,
+        title: String,
+        now: Date,
+        config: MenubarConfig
+    ) -> ExtraWindowUsageItem? {
+        let unit = window.unit?.lowercased() ?? "percent"
+        let text: String?
+        switch unit {
+        case "percent":
+            return mapExtraWindow(provider: provider, window: window, title: title, now: now, config: config)
+        case "usd":
+            if let used = window.used, let total = window.total, total > 0 {
+                text = "\(formatUSD(used)) of \(formatUSD(total)) used"
+            } else if let remaining = window.remaining, window.used == nil {
+                text = "\(formatUSD(remaining)) left"
+            } else if let used = window.used {
+                text = "\(formatUSD(used)) used"
+            } else {
+                text = nil
+            }
+        case "tokens":
+            text = window.used.map { tokens in
+                let cost = window.estimatedCostUsd.map { "   ·   ~\(formatUSD($0))" } ?? ""
+                return "\(formatTokens(tokens)) tokens\(cost)"
+            }
+        default:
+            text = nil
+        }
+        guard let text else { return nil }
+        return ExtraWindowUsageItem(
+            providerId: provider.id,
+            windowId: window.id,
+            displayTitle: title,
+            percentInt: nil,
+            displayValue: text,
+            countdown: nil,
+            resetFormatted: nil,
+            status: provider.status.lowercased(),
+            valueText: text
+        )
+    }
+
+    /// 950 -> "950", 272066 -> "272.1k", 1_239_656_365 -> "1.24B".
+    public static func formatTokens(_ tokens: Double) -> String {
+        switch tokens {
+        case 1_000_000_000...: return String(format: "%.2fB", tokens / 1_000_000_000)
+        case 1_000_000...: return String(format: "%.1fM", tokens / 1_000_000)
+        case 1_000...: return String(format: "%.1fk", tokens / 1_000)
+        default: return "\(Int(tokens.rounded()))"
+        }
     }
 
     private static func isFiveHourWindow(_ window: UsageWindow) -> Bool {
@@ -795,7 +906,7 @@ public enum UsageMapper {
             return "\(item.displayTitle)\t\(valueStr)\(detailStr)"
         } else {
             let valueStr = item.percentInt != nil ? "\(item.displayValue) left" : "\u{2013}"
-            let cdStr = item.countdown ?? "\u{2013}"
+            let cdStr = item.countdown ?? (item.percentInt != nil ? "ready" : "\u{2013}")
             let resetStr = item.resetFormattedIST ?? ""
             let detailStr = resetStr.isEmpty ? "\t·   \(cdStr)" : "\t·   \(cdStr)   ·   \(resetStr)"
             return "\(item.displayTitle)\t\(valueStr)\(detailStr)"
@@ -809,8 +920,12 @@ public enum UsageMapper {
 
     /// Tab-separated "title<TAB>value left<TAB>·  details…" for standalone extra rows.
     public static func formatExtraWindowRow(item: ExtraWindowUsageItem) -> String {
+        if item.percentInt == nil, let text = item.valueText {
+            // Value text is left-aligned at the detail tab stop; the value column stays empty.
+            return "\(item.displayTitle)\t\t\(text)"
+        }
         let valueStr = item.percentInt != nil ? "\(item.displayValue) left" : "\u{2013}"
-        let cdStr = item.countdown ?? "\u{2013}"
+        let cdStr = item.countdown ?? (item.percentInt != nil ? "ready" : "\u{2013}")
         let resetStr = item.resetFormatted ?? ""
         let detailStr = resetStr.isEmpty ? "\t·   \(cdStr)" : "\t·   \(cdStr)   ·   \(resetStr)"
         return "\(item.displayTitle)\t\(valueStr)\(detailStr)"
@@ -853,21 +968,74 @@ public enum StatusItemRenderer {
         return percentSlotWidth + slotGap + countdownSlotWidth
     }
 
+    /// Fonts for one render. The bars style uses heavier weights so it reads from a distance.
+    struct Fonts {
+        let label: NSFont
+        let valueBold: NSFont
+        let valueNormal: NSFont
+        let countdown: NSFont
+
+        init(layout: LayoutConfig) {
+            let bars = layout.usesBars
+            label = NSFont.systemFont(ofSize: CGFloat(layout.labelFontSize), weight: bars ? .bold : .semibold)
+            valueBold = NSFont.monospacedDigitSystemFont(ofSize: CGFloat(layout.valueFontSize), weight: bars ? .heavy : .bold)
+            valueNormal = NSFont.monospacedDigitSystemFont(ofSize: CGFloat(layout.valueFontSize), weight: .medium)
+            countdown = NSFont.monospacedDigitSystemFont(ofSize: CGFloat(layout.countdownFontSize), weight: bars ? .semibold : .regular)
+        }
+    }
+
+    /// Bars-style row 1: "CC 3h 58m". Prefers the 5-hour countdown when active, falls back to the
+    /// primary (weekly/monthly) countdown, and shows the remaining percent (e.g. "100%") when healthy
+    /// with zero usage and no active timer. Only missing/errored data shows "–".
+    static func barsRow1(item: ProviderUsageItem, fiveHour: ExtraWindowUsageItem?, fonts: Fonts,
+                         labelColor: NSColor = .labelColor, countdownColor: NSColor = .labelColor) -> NSAttributedString {
+        let r1 = NSMutableAttributedString(string: "\(item.slot.label) ", attributes: [.font: fonts.label, .foregroundColor: labelColor])
+        let trailing: String
+        if let fhCountdown = fiveHour?.countdown {
+            trailing = fhCountdown
+        } else if let primaryCountdown = item.countdown {
+            trailing = primaryCountdown
+        } else if let pct = item.percentInt {
+            trailing = "\(pct)%"
+        } else {
+            trailing = "\u{2013}"
+        }
+        r1.append(NSAttributedString(string: trailing, attributes: [.font: fonts.countdown, .foregroundColor: countdownColor]))
+        return r1
+    }
+
     /// Content width of a column based on its actual current row 1 and row 2 values.
-    public static func columnWidth(for item: ProviderUsageItem) -> CGFloat {
-        let r1 = NSMutableAttributedString(string: "\(item.slot.label) ", attributes: [.font: labelFont])
-        let valueFont = item.slot.isCredits ? valueFontNormal : valueFontBold
+    public static func columnWidth(
+        for item: ProviderUsageItem,
+        fiveHour: ExtraWindowUsageItem? = nil,
+        layout: LayoutConfig = .default
+    ) -> CGFloat {
+        let fonts = Fonts(layout: layout)
+        if layout.usesBars, !item.slot.isCredits {
+            let actual = barsRow1(item: item, fiveHour: fiveHour, fonts: fonts).size().width
+            let minSample = NSMutableAttributedString(string: "\(item.slot.label) ", attributes: [.font: fonts.label])
+            minSample.append(NSAttributedString(string: "0h 0m", attributes: [.font: fonts.countdown]))
+            return ceil(max(actual, minSample.size().width))
+        }
+        let r1 = NSMutableAttributedString(string: "\(item.slot.label) ", attributes: [.font: fonts.label])
+        let valueFont = item.slot.isCredits ? fonts.valueNormal : fonts.valueBold
         r1.append(NSAttributedString(string: item.displayValue, attributes: [.font: valueFont]))
         let r1Width = ceil(r1.size().width)
 
         let r2Width: CGFloat
         if let cd = item.countdown {
-            r2Width = ceil((cd as NSString).size(withAttributes: [.font: countdownFont]).width)
+            r2Width = ceil((cd as NSString).size(withAttributes: [.font: fonts.countdown]).width)
         } else {
             r2Width = 0.0
         }
 
         return max(r1Width, r2Width)
+    }
+
+    /// The 5-hour item drawn as bars for column `index`, or nil when the column renders as text.
+    static func barsFiveHour(_ data: UsageData, index: Int, layout: LayoutConfig) -> ExtraWindowUsageItem? {
+        guard layout.usesBars, index < data.fiveHourItems.count else { return nil }
+        return data.fiveHourItems[index]
     }
 
     /// Content width fallback based on slot label and widest possible values.
@@ -914,12 +1082,19 @@ public enum StatusItemRenderer {
     }
 
     /// Total width of the menu bar image based on current items.
-    public static func totalWidth(for items: [ProviderUsageItem] = [], layout: LayoutConfig = .default) -> CGFloat {
+    public static func totalWidth(
+        for items: [ProviderUsageItem] = [],
+        fiveHourItems: [ExtraWindowUsageItem?] = [],
+        layout: LayoutConfig = .default
+    ) -> CGFloat {
         let gap = CGFloat(layout.gap)
         let paddingX = CGFloat(layout.paddingX)
         let widths: [CGFloat]
         if !items.isEmpty {
-            widths = items.map { columnWidth(for: $0) }
+            widths = items.enumerated().map { index, item in
+                let fiveHour = layout.usesBars && index < fiveHourItems.count ? fiveHourItems[index] : nil
+                return columnWidth(for: item, fiveHour: fiveHour, layout: layout)
+            }
         } else {
             widths = ProviderSlot.allSlots.map { columnWidth(for: $0) }
         }
@@ -938,14 +1113,16 @@ public enum StatusItemRenderer {
         layout: LayoutConfig = .default
     ) -> NSImage {
         let items = data.items
-        let totalW = totalWidth(for: items, layout: layout)
+        let totalW = totalWidth(for: items, fiveHourItems: data.fiveHourItems, layout: layout)
         let height: CGFloat = 22.0
         let gap = CGFloat(layout.gap)
         let paddingX = CGFloat(layout.paddingX)
-        let lFont = NSFont.systemFont(ofSize: CGFloat(layout.labelFontSize), weight: .semibold)
-        let vFontBold = NSFont.monospacedDigitSystemFont(ofSize: CGFloat(layout.valueFontSize), weight: .bold)
-        let vFontNormal = NSFont.monospacedDigitSystemFont(ofSize: CGFloat(layout.valueFontSize), weight: .medium)
-        let cdFont = NSFont.monospacedDigitSystemFont(ofSize: CGFloat(layout.countdownFontSize), weight: .regular)
+        let fonts = Fonts(layout: layout)
+        let lFont = fonts.label
+        let vFontBold = fonts.valueBold
+        let vFontNormal = fonts.valueNormal
+        let cdFont = fonts.countdown
+        let bars = layout.usesBars
 
         let image = NSImage(size: NSSize(width: max(1.0, totalW), height: height), flipped: false) { _ in
             let effective = appearance ?? NSAppearance.currentDrawing()
@@ -959,9 +1136,53 @@ public enum StatusItemRenderer {
                 var currentX = paddingX
                 for i in 0..<items.count {
                     let item = items[i]
-                    let colW = columnWidth(for: item)
+                    let fiveHour = barsFiveHour(data, index: i, layout: layout)
+                    let colW = columnWidth(for: item, fiveHour: fiveHour, layout: layout)
                     let isDimmed = data.isStale || data.isUnreachable || item.isStale
                     let alphaMultiplier: CGFloat = isDimmed ? 0.50 : 1.0
+
+                    if bars, !item.slot.isCredits {
+                        // Bars style: "CC 3h 58m", then the 5-hour bar (if any) above the weekly bar.
+                        // Each bar fills to the remaining percent, coloured by thresholds.
+                        let r1 = barsRow1(
+                            item: item, fiveHour: fiveHour, fonts: fonts,
+                            labelColor: neutralColor.withAlphaComponent(0.85 * alphaMultiplier),
+                            countdownColor: neutralColor.withAlphaComponent(0.85 * alphaMultiplier)
+                        )
+                        r1.draw(at: NSPoint(x: currentX, y: 8.5))
+                        let barRows: [(CGFloat, CGFloat, Int?, RemainingColor)]
+                        if let fiveHour {
+                            barRows = [
+                                (5.75, 4.0, fiveHour.percentInt, fiveHour.remainingColor),
+                                (0.5, 4.0, item.percentInt, item.remainingColor)
+                            ]
+                        } else {
+                            barRows = [(2.5, 5.0, item.percentInt, item.remainingColor)]
+                        }
+                        for (y, barH, percent, color) in barRows {
+                            let trackColor: NSColor
+                            if percent == 0 {
+                                trackColor = color.nsColor(for: effective).withAlphaComponent(0.30 * alphaMultiplier)
+                            } else {
+                                trackColor = neutralColor.withAlphaComponent(0.22 * alphaMultiplier)
+                            }
+                            trackColor.setFill()
+                            NSBezierPath(roundedRect: NSRect(x: currentX, y: y, width: colW, height: barH),
+                                         xRadius: barH / 2, yRadius: barH / 2).fill()
+                            if let percent, percent > 0 {
+                                color.nsColor(for: effective).withAlphaComponent(alphaMultiplier).setFill()
+                                let fillW = max(barH, colW * CGFloat(percent) / 100.0)
+                                NSBezierPath(roundedRect: NSRect(x: currentX, y: y, width: fillW, height: barH),
+                                             xRadius: barH / 2, yRadius: barH / 2).fill()
+                            } else if percent == 0 {
+                                color.nsColor(for: effective).withAlphaComponent(alphaMultiplier).setFill()
+                                NSBezierPath(roundedRect: NSRect(x: currentX, y: y, width: barH, height: barH),
+                                             xRadius: barH / 2, yRadius: barH / 2).fill()
+                            }
+                        }
+                        currentX += colW + gap
+                        continue
+                    }
 
                     // --- Row 1: Label + Value (one centered group per column) ---
                     let r1String = NSMutableAttributedString(
@@ -993,7 +1214,7 @@ public enum StatusItemRenderer {
                         ]
                     ))
 
-                    r1String.draw(in: NSRect(x: currentX, y: 10.5, width: colW, height: 11.0))
+                    r1String.draw(in: NSRect(x: currentX, y: bars ? 9.0 : 10.5, width: colW, height: bars ? 13.0 : 11.0))
 
                     // --- Row 2: Two-unit countdown centered beneath row 1 (or empty) ---
                     if let cd = item.countdown {
@@ -1005,7 +1226,7 @@ public enum StatusItemRenderer {
                                 .paragraphStyle: centerStyle
                             ]
                         )
-                        r2String.draw(in: NSRect(x: currentX, y: 1.0, width: colW, height: 10.0))
+                        r2String.draw(in: NSRect(x: currentX, y: bars ? 0.0 : 1.0, width: colW, height: bars ? 11.0 : 10.0))
                     }
 
                     currentX += colW + gap
